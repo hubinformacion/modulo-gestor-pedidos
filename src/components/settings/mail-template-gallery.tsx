@@ -73,14 +73,14 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
   }
 
   return (
-    <section aria-labelledby="mail-gallery-title" className="min-w-0 rounded-xl border border-border bg-white">
-      <header className="border-b border-border bg-muted/40 px-4 py-4 sm:px-6">
+    <section aria-labelledby="mail-gallery-title" className="min-w-0">
+      <header className="border-b border-border pb-4">
         <h2 id="mail-gallery-title" className="text-base font-semibold">Plantillas de correo</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">Consulta los avisos del flujo o envía una prueba con datos ficticios.</p>
       </header>
-      <div className="grid @min-[52rem]:grid-cols-[minmax(19rem,.8fr)_minmax(0,1.55fr)]">
-        <form ref={formRef} className="min-w-0 p-4 sm:p-6" aria-busy={pending} onSubmit={(event) => { event.preventDefault(); runOperation("send"); }}>
-          <fieldset disabled={pending} className="min-w-0 space-y-4">
+      <div className="grid gap-y-4 @min-[52rem]:grid-cols-[minmax(0,1fr)_18rem] @min-[65rem]:grid-cols-[minmax(0,1fr)_20rem]">
+        <form ref={formRef} className="min-w-0 pt-4 @min-[52rem]:col-start-2 @min-[52rem]:row-start-1 @min-[52rem]:border-l @min-[52rem]:border-border @min-[52rem]:pl-6" aria-busy={pending} onSubmit={(event) => { event.preventDefault(); runOperation("send"); }}>
+          <fieldset disabled={pending} className="min-w-0 space-y-3">
             <SelectField id="mail-sample-template" label="Aviso del flujo" title={template.label} value={template.key} onValueChange={(value) => {
               const selected = templates.find(({ key }) => key === value);
               if (!selected) return;
@@ -110,11 +110,11 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
                 <option value="boleta">Boleta</option><option value="factura">Factura</option>
               </SelectField>
             ) : null}
-            <Button type="button" variant="outline" className="h-10" disabled={pending} onClick={() => runOperation("preview")}>
+            <Button type="button" className="h-11" disabled={pending} aria-controls="mail-sample-preview" onClick={() => runOperation("preview")}>
               <Eye aria-hidden="true" />{pending && operation === "preview" ? "Generando vista previa…" : "Ver vista previa"}
             </Button>
             <details className="group border-t border-border pt-3">
-              <summary className="flex list-none items-center justify-between gap-2 text-sm font-semibold marker:content-none">
+              <summary className="flex min-h-11 list-none items-center justify-between gap-2 text-sm font-semibold marker:content-none">
                 Enviar una prueba
                 <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
               </summary>
@@ -125,7 +125,7 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
                 </SelectField>
                 <p className="text-xs leading-5 text-muted-foreground">Solo el destinatario indicado recibirá la prueba. El asunto llevará la marca [PRUEBA].</p>
                 {endpointUnavailable ? <p role="status" className="text-xs leading-5 text-muted-foreground">Configura el servicio institucional para habilitar el envío de pruebas.</p> : null}
-                <Button type="submit" className="h-10" disabled={pending || endpointUnavailable}>
+                <Button type="submit" variant="outline" className="h-11" disabled={pending || endpointUnavailable}>
                   <Send aria-hidden="true" />{pending && operation === "send" ? "Enviando prueba…" : "Enviar correo de prueba"}
                 </Button>
               </div>
@@ -133,7 +133,7 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
           </fieldset>
           {error ? <p role="alert" className="mt-4 text-sm text-destructive">{error}</p> : null}
           {result ? (
-            <div role={result.success ? "status" : "alert"} className="mt-4 space-y-2 rounded-lg border border-border p-3">
+            <div role={result.success ? "status" : "alert"} className="mt-4 space-y-2 rounded-sm border border-border p-3">
               <p className={`text-sm font-semibold ${result.success ? "text-emerald-700" : "text-destructive"}`}>{result.success ? "Correo de prueba aceptado" : "Envío sin confirmar"}</p>
               <p className="text-sm leading-6">{result.message}</p>
               {result.httpStatus !== undefined ? <p className="text-xs text-muted-foreground">Estado HTTP: {result.httpStatus}</p> : null}
@@ -141,7 +141,7 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
             </div>
           ) : null}
         </form>
-        <section aria-labelledby="mail-sample-preview-title" className="min-w-0 rounded-b-xl border-t border-border bg-muted/50 p-4 sm:p-6 @min-[52rem]:rounded-bl-none @min-[52rem]:border-l @min-[52rem]:border-t-0">
+        <section id="mail-sample-preview" aria-labelledby="mail-sample-preview-title" className="min-w-0 border-t border-border pt-4 @min-[52rem]:col-start-1 @min-[52rem]:row-start-1 @min-[52rem]:border-t-0 @min-[52rem]:pr-6">
           <h3 id="mail-sample-preview-title" className="text-sm font-semibold">Vista previa</h3>
           <div aria-live="polite">
             {preview ? (
@@ -150,7 +150,7 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
                 {preview.attachmentNames.length ? (
                   <ul aria-label="Archivos adjuntos" className="mt-2 flex flex-wrap gap-1.5">
                     {preview.attachmentNames.map((name) => (
-                      <li key={name} className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-border bg-white px-2 py-1 text-xs">
+                      <li key={name} className="inline-flex min-w-0 items-center gap-1.5 rounded-sm border border-border bg-white px-2 py-1 text-xs">
                         <Paperclip aria-hidden="true" className="size-3 shrink-0" /><span className="break-all">{name}</span>
                       </li>
                     ))}
@@ -158,13 +158,13 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
                 ) : <p className="mt-2 text-xs text-muted-foreground">Sin adjuntos</p>}
               </>
             ) : (
-              <div className="mt-3 flex items-start gap-3 border-t border-border pt-4">
+              <div className="mt-3 flex min-h-32 items-start gap-3 rounded-sm border border-border bg-muted/50 p-4">
                 <Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <p className="max-w-sm text-sm leading-6 text-muted-foreground">{operation === "preview" ? "Generando el ejemplo de correo…" : "Selecciona un aviso y abre su vista previa para consultar el mensaje y sus adjuntos."}</p>
               </div>
             )}
           </div>
-          {preview ? <iframe title="Vista previa del correo de prueba con datos ficticios" sandbox="" srcDoc={preview.html} referrerPolicy="no-referrer" className="mt-4 h-[min(38rem,75dvh)] min-h-80 w-full rounded-lg border border-border bg-white" /> : null}
+          {preview ? <iframe title="Vista previa del correo de prueba con datos ficticios" sandbox="" srcDoc={preview.html} referrerPolicy="no-referrer" className="mt-4 h-[min(38rem,75dvh)] min-h-80 w-full rounded-sm border border-border bg-white" /> : null}
         </section>
       </div>
     </section>

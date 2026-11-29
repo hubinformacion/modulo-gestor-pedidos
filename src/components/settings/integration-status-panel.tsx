@@ -5,6 +5,7 @@ import { CheckCircle2, CircleAlert, PlugZap } from "lucide-react";
 import { checkGoogleIntegrationAction } from "@/app/admin/integration-actions";
 import { notifyAction } from "@/components/feedback/notify-action";
 import { Button } from "@/components/ui/button";
+import { SettingsColumns, SettingsSection } from "./settings-page";
 import type { IntegrationCheck } from "@/integrations/google/health";
 
 type ConfigRow = { group: "Publicación" | "Google"; label: string; ready: boolean; detail: string };
@@ -33,14 +34,15 @@ export function IntegrationStatusPanel({ rows }: { rows: ConfigRow[] }) {
   }
 
   return (
-    <div className="grid items-start gap-5 @min-[47rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] sm:gap-6">
-      <section aria-labelledby="google-integrations" className="min-w-0 overflow-hidden rounded-xl border border-border">
-        <header className="border-b border-border bg-muted/60 px-4 py-4 sm:px-5">
-          <h2 id="google-integrations" className="text-base font-semibold">Servicios de Google</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">OAuth, permisos de Drive y envío por Gmail.</p>
-        </header>
+    <SettingsColumns context={
+      <SettingsSection id="publishing-integrations" title="Publicación del portal">
+        <ConfigStatusList rows={rows.filter((row) => row.group === "Publicación")} />
+      </SettingsSection>
+    }>
+      <SettingsSection id="google-integrations" title="Servicios de Google" description="OAuth, permisos de Drive y envío por Gmail.">
         <ConfigStatusList rows={rows.filter((row) => row.group === "Google")} />
-        <section aria-labelledby="check-google" className="border-t border-border px-4 py-4 sm:px-5">
+      </SettingsSection>
+      <section aria-labelledby="check-google" className="border-y border-border py-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
               <h3 id="check-google" className="text-sm font-semibold">Diagnóstico de conexión</h3>
@@ -62,21 +64,13 @@ export function IntegrationStatusPanel({ rows }: { rows: ConfigRow[] }) {
               </li>
             ))}
           </ul> : null}
-        </section>
       </section>
-      <section aria-labelledby="publishing-integrations" className="min-w-0 overflow-hidden rounded-xl border border-border">
-        <header className="border-b border-border bg-muted/60 px-4 py-4 sm:px-5">
-          <h2 id="publishing-integrations" className="text-base font-semibold">Publicación del portal</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">Dirección pública e integración con WordPress.</p>
-        </header>
-        <ConfigStatusList rows={rows.filter((row) => row.group === "Publicación")} />
-      </section>
-    </div>
+    </SettingsColumns>
   );
 }
 
 function ConfigStatusList({ rows }: { rows: ConfigRow[] }) {
-  return <ul className="divide-y divide-border px-4 sm:px-5">
+  return <ul className="mt-3 divide-y divide-border border-y border-border">
     {rows.map((row) => (
       <li key={row.label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3.5">
         <div className="min-w-0">

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, SelectField } from "@/components/ui/form-fields";
 import { createCampusAction, deleteCampusAction, updateCampusAction } from "@/app/admin/campus-actions";
 import { campusSchema, emptyCampus, type CampusActionResult, type CampusAdminRow, type CampusForm } from "@/modules/settings/domain/campuses";
+import { SettingsColumns } from "./settings-page";
 
 export function CampusesPanel({ rows }: { rows: CampusAdminRow[] }) {
   const [form, setForm] = useState<CampusForm>(emptyCampus);
@@ -78,37 +79,9 @@ export function CampusesPanel({ rows }: { rows: CampusAdminRow[] }) {
   }
 
   return (
-    <div className="mt-4 grid items-start gap-5 @min-[43rem]:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)] sm:gap-6">
-      <section className="min-w-0 overflow-hidden rounded-xl border border-border" aria-labelledby="campuses-list">
-        <header className="flex items-center justify-between gap-3 border-b border-border bg-muted/60 px-4 py-3.5 sm:px-5">
-          <h3 id="campuses-list" className="text-sm font-semibold">Campus registrados</h3>
-          <span className="text-xs text-muted-foreground">{rows.length} en total</span>
-        </header>
-        {rows.length ? <ul className="divide-y divide-border">
-          {rows.map((row) => <li key={row.id} className="px-4 py-3.5 sm:px-5">
-            <div className="flex items-start gap-3">
-              <MapPin className="mt-1 hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-semibold">{row.name}</h4><span className={`rounded-md px-2 py-1 text-xs font-medium ${row.status === "ACTIVO" ? "bg-secondary text-primary" : "bg-muted text-muted-foreground"}`}>{row.status === "ACTIVO" ? "Activo" : "Inactivo"}</span></div>
-                <p className="mt-2 text-xs leading-6 text-muted-foreground">{row.libraryAddress}</p>
-                {row.libraryLocation ? <p className="mt-1 text-xs font-medium">{row.libraryLocation}</p> : null}
-                {row.pickupHours ? <p className="mt-1 text-xs leading-6 text-muted-foreground">{row.pickupHours}</p> : null}
-                <p className="mt-1 text-xs text-muted-foreground">{row.googleMapsEmbedUrl ? "Mapa personalizado" : row.latitude && row.longitude ? "Mapa por coordenadas" : "Mapa por dirección"}</p>
-              </div>
-              <div className="flex shrink-0 gap-1">
-                <Button variant="ghost" size="icon" className="size-9" disabled={pending} aria-label={`Editar campus ${row.name}`} onClick={() => edit(row)}><Pencil aria-hidden="true" /></Button>
-                <Button variant="ghost" size="icon" className="size-9 text-muted-foreground hover:text-destructive" disabled={pending} aria-label={`Eliminar campus ${row.name}`} onClick={() => { setConfirmId(row.id); setMessage(null); }}><Trash2 aria-hidden="true" /></Button>
-              </div>
-            </div>
-            {confirmId === row.id ? <div className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 p-4" role="group" aria-label={`Confirmar eliminación de ${row.name}`}>
-              <p className="text-sm leading-6">¿Eliminar este campus? Si tiene pedidos asociados, puedes desactivarlo para conservar su historial.</p>
-              <div className="mt-3 flex flex-wrap gap-2"><Button variant="destructive" className="h-10 px-3" disabled={pending} onClick={() => remove(row.id)}>{pending ? "Eliminando…" : "Eliminar campus"}</Button><Button variant="outline" className="h-10 px-3" disabled={pending} onClick={() => setConfirmId(null)}>Cancelar</Button></div>
-            </div> : null}
-          </li>)}
-        </ul> : <p className="px-5 py-10 text-center text-sm text-muted-foreground">Añade el primer campus y su biblioteca.</p>}
-      </section>
+    <SettingsColumns className="mt-4" context={
       <div>
-        <form ref={formRef} onSubmit={submit} noValidate className="min-w-0 scroll-mt-24 rounded-xl border border-border bg-muted/40 p-4 sm:p-5">
+        <form ref={formRef} onSubmit={submit} noValidate className="min-w-0 scroll-mt-24">
           <h3 className="text-sm font-semibold">{editingId ? "Editar campus" : "Añadir campus"}</h3>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">Los campus activos aparecen en el comprador y en el recojo.</p>
           <fieldset disabled={pending} className="mt-5 space-y-5">
@@ -132,6 +105,35 @@ export function CampusesPanel({ rows }: { rows: CampusAdminRow[] }) {
           {message ? <p role={message.success ? "status" : "alert"} className={`mt-4 text-sm leading-6 ${message.success ? "text-primary" : "text-destructive"}`}>{message.message}</p> : null}
         </form>
       </div>
-    </div>
+    }>
+      <section className="min-w-0" aria-labelledby="campuses-list">
+        <header className="flex items-center justify-between gap-3 border-y border-border bg-muted px-3 py-3">
+          <h3 id="campuses-list" className="text-sm font-semibold">Campus registrados</h3>
+          <span className="text-xs text-muted-foreground">{rows.length} en total</span>
+        </header>
+        {rows.length ? <ul className="divide-y divide-border">
+          {rows.map((row) => <li key={row.id} className="px-3 py-3.5">
+            <div className="flex items-start gap-3">
+              <MapPin className="mt-1 hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-semibold">{row.name}</h4><span className={`rounded-sm px-2 py-1 text-xs font-medium ${row.status === "ACTIVO" ? "bg-secondary text-primary" : "bg-muted text-muted-foreground"}`}>{row.status === "ACTIVO" ? "Activo" : "Inactivo"}</span></div>
+                <p className="mt-2 text-xs leading-6 text-muted-foreground">{row.libraryAddress}</p>
+                {row.libraryLocation ? <p className="mt-1 text-xs font-medium">{row.libraryLocation}</p> : null}
+                {row.pickupHours ? <p className="mt-1 text-xs leading-6 text-muted-foreground">{row.pickupHours}</p> : null}
+                <p className="mt-1 text-xs text-muted-foreground">{row.googleMapsEmbedUrl ? "Mapa personalizado" : row.latitude && row.longitude ? "Mapa por coordenadas" : "Mapa por dirección"}</p>
+              </div>
+              <div className="flex shrink-0 gap-1">
+                <Button variant="ghost" size="icon" className="size-11 sm:size-9" disabled={pending} aria-label={`Editar campus ${row.name}`} onClick={() => edit(row)}><Pencil aria-hidden="true" /></Button>
+                <Button variant="ghost" size="icon" className="size-11 sm:size-9 text-muted-foreground hover:text-destructive" disabled={pending} aria-label={`Eliminar campus ${row.name}`} onClick={() => { setConfirmId(row.id); setMessage(null); }}><Trash2 aria-hidden="true" /></Button>
+              </div>
+            </div>
+            {confirmId === row.id ? <div className="mt-4 rounded-sm border border-destructive/20 bg-destructive/5 p-4" role="group" aria-label={`Confirmar eliminación de ${row.name}`}>
+              <p className="text-sm leading-6">¿Eliminar este campus? Si tiene pedidos asociados, puedes desactivarlo para conservar su historial.</p>
+              <div className="mt-3 flex flex-wrap gap-2"><Button variant="destructive" className="h-10 px-3" disabled={pending} onClick={() => remove(row.id)}>{pending ? "Eliminando…" : "Eliminar campus"}</Button><Button variant="outline" className="h-10 px-3" disabled={pending} onClick={() => setConfirmId(null)}>Cancelar</Button></div>
+            </div> : null}
+          </li>)}
+        </ul> : <p className="px-5 py-10 text-center text-sm text-muted-foreground">Añade el primer campus y su biblioteca.</p>}
+      </section>
+    </SettingsColumns>
   );
 }

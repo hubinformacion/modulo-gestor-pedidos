@@ -1,4 +1,4 @@
-import { ShoppingBag, X, Pencil } from "lucide-react";
+import { X, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/modules/orders/domain/money";
 import { imprintNames } from "@/modules/orders/domain/types";
@@ -6,50 +6,84 @@ import { ImprintBadge } from "@/components/catalog/imprint-badge";
 import type { OrderQuote } from "@/modules/orders/domain/pricing";
 
 export function OrderSummary({ quote, onRemove, editable = true, confirmation = false, onEdit }: {
-  quote: OrderQuote; onRemove: (bookId: string) => void; editable?: boolean; confirmation?: boolean; onEdit?: () => void;
+  quote: OrderQuote;
+  onRemove: (bookId: string) => void;
+  editable?: boolean;
+  confirmation?: boolean;
+  onEdit?: () => void;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-white" aria-labelledby="order-summary-title">
-      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <h2 id="order-summary-title" className="flex items-center gap-2 text-sm font-semibold"><ShoppingBag className="size-4 text-primary" aria-hidden="true" />{confirmation ? "Resumen del pedido" : "Tu selección"}</h2>
-        {onEdit ? <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label="Editar publicaciones"><Pencil className="size-3.5" aria-hidden="true" /></Button> : <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium tabular-nums">{quote.quantity} {quote.quantity === 1 ? "unidad" : "unidades"}</span>}
-      </div>
-      <div className="p-5">
-        {quote.lines.length ? (
-          <ul className="space-y-4">
-            {quote.lines.map((line) => <li key={line.book.id} className="flex items-start gap-2">
-              <span className="mt-0.5 min-w-6 rounded bg-muted px-1 text-center text-xs leading-6 tabular-nums">{line.quantity}×</span>
-              <div className="min-w-0 flex-1"><p className="text-xs font-medium leading-5">{line.book.title}</p><p className="mt-1 text-xs text-muted-foreground">{formatMoney(line.unitPrice)} c/u</p>{line.discount > 0 ? <p className="mt-1 text-xs text-primary"><span className="text-muted-foreground line-through">{formatMoney(line.baseUnitPrice)}</span> · −{line.discountPercent}%{quote.couponApplied ? ` · Cupón ${quote.couponApplied.code}` : " · Promoción"}</p> : null}{confirmation ? <div className="mt-1.5"><ImprintBadge imprint={line.book.publisherImprint} /></div> : null}</div>
-              <div className="text-right"><p className="text-xs font-semibold leading-6 tabular-nums">{formatMoney(line.subtotal)}</p>{editable ? <Button size="icon-sm" variant="ghost" className="mt-0.5 text-muted-foreground" onClick={() => onRemove(line.book.id)} aria-label={`Eliminar ${line.book.title} de la selección`}><X className="size-3" aria-hidden="true" /></Button> : null}</div>
-            </li>)}
+    <section className="rounded-sm border border-border bg-white" aria-labelledby="order-summary-title">
+      <header className="flex min-h-12 items-center justify-between gap-2 border-b border-border bg-muted/45 px-4 py-2.5">
+        <h2 id="order-summary-title" className="text-sm font-semibold">{confirmation ? "Resumen del pedido" : "Tu selección"}</h2>
+        {onEdit ? (
+          <Button variant="ghost" className="h-9 gap-1.5 px-2 text-xs text-primary" onClick={onEdit} aria-label="Editar publicaciones"><Pencil className="size-3.5" aria-hidden="true" />Editar</Button>
+        ) : <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{quote.quantity} {quote.quantity === 1 ? "unidad" : "unidades"}</span>}
+      </header>
+      {quote.lines.length ? (
+        <>
+          <ul className="divide-y divide-border px-4">
+            {quote.lines.map((line) => (
+              <li key={line.book.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 py-3">
+                <div className="min-w-0">
+                  <p className="break-words text-xs font-medium leading-5">{line.quantity} × {line.book.title}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{formatMoney(line.unitPrice)} c/u</p>
+                  {line.discount > 0 ? (
+                    <p className="mt-1 break-words text-xs text-primary">
+                      <span className="text-muted-foreground line-through">{formatMoney(line.baseUnitPrice)}</span> · −{line.discountPercent}%{quote.couponApplied ? ` · Cupón ${quote.couponApplied.code}` : " · Promoción"}
+                    </p>
+                  ) : null}
+                  {confirmation || quote.orderType === "mixto" ? <div className="mt-1.5"><ImprintBadge imprint={line.book.publisherImprint} /></div> : null}
+                </div>
+                <div className="text-right">
+                  <p className="text-xs font-semibold leading-5 tabular-nums">{formatMoney(line.subtotal)}</p>
+                  {editable ? (
+                    <Button size="icon" variant="ghost" className="mt-0.5 size-11 text-muted-foreground" onClick={() => onRemove(line.book.id)} aria-label={`Eliminar ${line.book.title} de la selección`}><X className="size-3.5" aria-hidden="true" /></Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
           </ul>
-        ) : <p className="py-5 text-center text-xs leading-6 text-muted-foreground">Añade publicaciones para ver el detalle de tu pedido.</p>}
-        {quote.lines.length ? <>
-          <div className="mt-5 space-y-3 border-t border-border pt-5">
-            <div className="flex justify-between text-xs"><span className="text-muted-foreground">Publicaciones</span><span className="tabular-nums">{formatMoney(quote.originalSubtotal)}</span></div>{quote.discountTotal > 0 ? <div className="flex justify-between text-xs text-primary"><span>{quote.couponApplied ? `Cupón ${quote.couponApplied.code}` : "Descuento por promoción"}</span><span className="tabular-nums">−{formatMoney(quote.discountTotal)}</span></div> : null}
-            <div className="flex justify-between gap-3 text-xs"><span className="text-muted-foreground">Costo por envío</span><span className="tabular-nums">{quote.shippingKnown ? formatMoney(quote.shippingCost) : quote.shippingUnavailable ? "No disponible" : "Por seleccionar"}</span></div>
-            <div className="flex justify-between gap-3 border-t border-border pt-4"><span className="text-sm font-semibold">{quote.shippingKnown ? "Total" : "Subtotal"}</span><span className="text-xl font-semibold tracking-tight tabular-nums">{formatMoney(quote.total)}</span></div>
-          </div>
-
-        </> : null}
-      </div>
+          <dl className="space-y-2 border-t border-border bg-muted/35 p-4">
+            <div className="flex justify-between gap-2 text-xs">
+              <dt className="text-muted-foreground">Publicaciones</dt>
+              <dd className="shrink-0 tabular-nums">{formatMoney(quote.originalSubtotal)}</dd>
+            </div>
+            {quote.discountTotal > 0 ? (
+              <div className="flex justify-between gap-2 text-xs text-primary">
+                <dt className="break-words">{quote.couponApplied ? `Cupón ${quote.couponApplied.code}` : "Descuento por promoción"}</dt>
+                <dd className="shrink-0 tabular-nums">−{formatMoney(quote.discountTotal)}</dd>
+              </div>
+            ) : null}
+            <div className="flex justify-between gap-2 text-xs">
+              <dt className="text-muted-foreground">Envío</dt>
+              <dd className="tabular-nums">{quote.shippingKnown ? formatMoney(quote.shippingCost) : quote.shippingUnavailable ? "No disponible" : "Por seleccionar"}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2.5">
+              <dt className="text-sm font-semibold">{quote.shippingKnown ? "Total" : "Subtotal"}</dt>
+              <dd className="text-lg font-semibold tracking-tight tabular-nums">{formatMoney(quote.total)}</dd>
+            </div>
+          </dl>
+        </>
+      ) : <p className="px-4 py-4 text-xs leading-5 text-muted-foreground">Añade publicaciones para ver importes y cantidades.</p>}
     </section>
   );
 }
 
 export function AccountBreakdown({ quote }: { quote: OrderQuote }) {
   if (quote.orderType !== "mixto") return null;
-  return <section className="rounded-xl border border-primary/15 bg-secondary/50 p-5" aria-labelledby="accounts-title">
-          <div className="space-y-4">
-            <h2 id="accounts-title" className="text-sm font-semibold">Desglose por cuenta</h2>
-            {quote.accounts.map((account) => <div key={account.imprint} className="space-y-2">
-              <p className="text-xs font-semibold">{imprintNames[account.imprint]}</p>
-              <ul className="space-y-2">{quote.lines.filter((line) => line.book.publisherImprint === account.imprint).map((line) => <li key={line.book.id} className="flex justify-between gap-3 text-xs leading-5"><span>{line.quantity} × {line.book.title}{line.discount > 0 ? <span className="block text-primary">−{line.discountPercent}% · {formatMoney(line.unitPrice)} c/u</span> : null}</span><span className="shrink-0 tabular-nums">{formatMoney(line.subtotal)}</span></li>)}</ul>
-              <div className="flex justify-between text-xs text-muted-foreground"><span>Publicaciones</span><span className="tabular-nums">{formatMoney(account.subtotal)}</span></div>
-              {account.imprint === "universidad" ? <div className="flex justify-between gap-3 text-xs text-muted-foreground"><span>Costo por envío</span><span className="tabular-nums">{quote.shippingKnown ? formatMoney(account.shipping) : "Por seleccionar"}</span></div> : null}
-              <div className="flex justify-between text-xs font-semibold"><span>Total de la cuenta</span><span className="tabular-nums">{formatMoney(account.total)}</span></div>
-            </div>)}
+  return (
+    <section className="rounded-sm border border-primary/20 bg-secondary/35" aria-labelledby="accounts-title">
+      <h2 id="accounts-title" className="border-b border-primary/15 px-4 py-3 text-sm font-semibold">Depósitos por sello</h2>
+      <div className="divide-y divide-primary/15 px-4">
+        {quote.accounts.map((account) => (
+          <div key={account.imprint} className="flex items-baseline justify-between gap-2 py-2.5 text-xs">
+            <span className="font-medium">{imprintNames[account.imprint]}</span>
+            <span className="shrink-0 font-semibold tabular-nums">{formatMoney(account.total)}</span>
           </div>
-          {quote.orderType === "mixto" ? <p className="mt-3 text-xs leading-5 text-muted-foreground">Este pedido requiere <strong className="font-medium text-foreground">dos depósitos independientes</strong>. El envío se abona solo a la cuenta de Universidad.</p> : null}
-  </section>;
+        ))}
+      </div>
+      <p className="border-t border-primary/15 p-4 text-xs leading-5 text-muted-foreground">Realiza dos depósitos. Si hay costo de envío, se incluye en la cuenta de Universidad.</p>
+    </section>
+  );
 }

@@ -5,5 +5,5 @@ import { WorkspacePageHeading } from "@/components/workspace/page-heading";
 export const metadata = { title: "Guía del gestor" };
 export default async function ManagerGuidePage() {
   await requirePageAccess();
-  return <><WorkspacePageHeading eyebrow="Ayuda para gestores" title="Guía de uso" description="Conoce qué revisar, qué acciones registrar y cómo coordinar cada pedido." /><WorkflowGuide guide={managerGuide} /></>;
+  return <><WorkspacePageHeading title="Guía de uso" description="Conoce qué revisar, qué acciones registrar y cómo coordinar cada pedido." /><WorkflowGuide guide={managerGuide} /></>;
 }

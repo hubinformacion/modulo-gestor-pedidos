@@ -13,5 +13,13 @@ export const dynamic = "force-dynamic";
 
 export default async function OrderPage() {
   const [catalog, campuses, ready, at, rates] = await Promise.all([getPublicCatalog(), getActiveCampuses(), paymentSetupReady(), pricingClock(), getDeliveryRates()]);
-  return <main id="contenido" className="public-order-surface mx-auto w-full max-w-6xl px-5 py-6 sm:px-10 sm:py-10"><header className="mb-7 border-b border-border pb-6 sm:mb-9 sm:pb-8"><p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">Publicaciones</p><h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Pedido de publicaciones</h1><p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">Selecciona tus títulos y coordina la entrega o el recojo en biblioteca.</p></header><OrderWizard initialDeliveryRates={rates} initialPricingAt={at} catalog={catalog} campuses={campuses} submissionEnabled={ready} /></main>;
+  return (
+    <main id="contenido" className="public-order-surface mx-auto w-full max-w-[88rem] px-4 py-6 sm:px-8 sm:py-8">
+      <header className="mb-5 border-b border-border pb-5 text-center sm:mb-6 sm:pb-6">
+        <h1 className="page-heading">Pedido de publicaciones</h1>
+        <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Selecciona tus títulos y elige dónde recibirlos.</p>
+      </header>
+      <OrderWizard initialDeliveryRates={rates} initialPricingAt={at} catalog={catalog} campuses={campuses} submissionEnabled={ready} />
+    </main>
+  );
 }

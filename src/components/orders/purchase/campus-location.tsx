@@ -2,10 +2,10 @@ import { ExternalLink, MapPin } from "lucide-react";
 import { campusMapUrls } from "@/modules/orders/domain/campus-map";
 import type { Campus } from "@/modules/orders/domain/types";
 
-export function CampusLocation({ campus }: { campus: Campus }) {
+export function CampusLocation({ campus, showMap = true }: { campus: Campus; showMap?: boolean }) {
   const map = campusMapUrls(campus);
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
+    <div className="overflow-hidden rounded-sm border border-border">
       <div className="flex gap-3 p-4">
         <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
         <div>
@@ -17,8 +17,8 @@ export function CampusLocation({ campus }: { campus: Campus }) {
           <p className="mt-1 text-xs font-medium">Recojo del libro en la biblioteca</p>
         </div>
       </div>
-      <iframe key={map.embedUrl} title={`Ubicación de la biblioteca del campus ${campus.name}`} src={map.embedUrl} width="100%" height="240" className="block w-full border-0 bg-muted" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
-      <div className="flex flex-wrap items-center justify-between gap-2 p-4">
+      {showMap ? <iframe key={map.embedUrl} title={`Ubicación de la biblioteca del campus ${campus.name}`} src={map.embedUrl} width="100%" height="240" className="block w-full border-0 bg-muted" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2">
         {map.approximate ? <p className="text-xs text-muted-foreground">Ubicación por dirección; confirma el punto de recojo.</p> : null}
         <a href={map.searchUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-2 text-xs font-medium text-primary underline underline-offset-4">Abrir en Google Maps<ExternalLink className="size-3" aria-hidden="true" /></a>
       </div>

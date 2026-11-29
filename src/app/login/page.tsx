@@ -23,11 +23,12 @@ export default async function LoginPage({ searchParams }: {
         <div className="login-brand">
           {/* Local institutional SVG shared with the favicon and internal sidebar. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/isotipo.svg" width={48} height={48} alt="Universidad Continental" />
+          <img src="/isotipo.svg" width={32} height={32} alt="Universidad Continental" />
+          <span className="text-sm font-semibold">Fondo Editorial</span>
         </div>
-        <div className="login-introduction"><h1 id="login-title">Iniciar sesión</h1><p>Ingresa para gestionar pedidos y solicitudes de emisión.</p></div>
-        {message ? <p role="alert" className="mt-6 rounded-lg border border-border bg-muted p-4 text-xs leading-6">{message}</p> : null}
-        <div className="mt-8"><LoginButton configured={configured} /></div>
+        <div className="login-introduction"><h1 id="login-title" className="page-heading">Iniciar sesión</h1><p>Ingresa para gestionar pedidos y solicitudes de emisión.</p></div>
+        {message ? <p role="alert" className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900">{message}</p> : null}
+        <div className="mt-5"><LoginButton configured={configured} /></div>
         <div className="login-access-note"><ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" /><p>Acceso exclusivo para cuentas autorizadas. Si necesitas ingresar, contacta al administrador.</p></div>
       </section>
     </main>

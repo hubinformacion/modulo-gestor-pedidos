@@ -16,10 +16,10 @@ export function ConfirmationStep({ buyer, delivery, campuses, errors, onBuyerCha
   const location = resolveLocation(delivery.district);
   const recipient = resolveRecipient(delivery, buyer);
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-border p-5" aria-labelledby="confirm-buyer">
+    <div className="space-y-4">
+      <section className="rounded-sm border border-border p-4" aria-labelledby="confirm-buyer">
         <div className="mb-4 flex items-center justify-between gap-3"><h3 id="confirm-buyer" className="text-sm font-semibold">Comprador</h3><EditButton onClick={() => onEdit(1)} label="Editar comprador" /></div>
-        <dl className="grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-5 gap-y-3 text-sm sm:grid-cols-2">
           <Detail label="Nombre" value={buyer.name} /><Detail label="Documento" value={buyer.document} />
           <Detail label="Correo" value={buyer.email} /><Detail label="Teléfono" value={buyer.phone} />
           <Detail label="Tipo de comprador" value={buyer.type === "comunidad_continental" ? "Comunidad Continental" : "Público general"} />
@@ -27,9 +27,9 @@ export function ConfirmationStep({ buyer, delivery, campuses, errors, onBuyerCha
 
         </dl>
       </section>
-      <section className="rounded-xl border border-border p-5" aria-labelledby="confirm-delivery">
+      <section className="rounded-sm border border-border p-4" aria-labelledby="confirm-delivery">
         <div className="mb-4 flex items-center justify-between gap-3"><h3 id="confirm-delivery" className="text-sm font-semibold">Entrega</h3><EditButton onClick={() => onEdit(2)} label="Editar entrega" /></div>
-        <dl className="grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-5 gap-y-3 text-sm sm:grid-cols-2">
           <Detail label="Modalidad" value={delivery.type === "recojo_campus" ? "Recojo en biblioteca" : location?.zone === "lima_callao" ? "Delivery · Lima / Callao" : "Delivery · Provincia"} />
           <Detail label={delivery.type === "recojo_campus" ? "Recoge" : "Recibe"} value={recipient.name} />
           <Detail label={delivery.type === "recojo_campus" ? "Documento de quien recoge" : "Documento de quien recibe"} value={recipient.document} />
@@ -41,7 +41,7 @@ export function ConfirmationStep({ buyer, delivery, campuses, errors, onBuyerCha
           </> : null}
         </dl>
         {delivery.type === "delivery" ? <p className="mt-4 text-xs leading-6 text-muted-foreground">{courierEstimate(location?.zone)}</p> : null}
-        {delivery.type === "recojo_campus" && campus ? <div className="mt-5"><CampusLocation campus={campus} /></div> : null}
+        {delivery.type === "recojo_campus" && campus ? <div className="mt-5"><CampusLocation campus={campus} showMap={false} /></div> : null}
       </section>
       <InvoiceFields buyer={buyer} delivery={delivery} errors={errors} onChange={onBuyerChange} />
     </div>

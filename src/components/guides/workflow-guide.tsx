@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Info } from "lucide-react";
 import type { RoleGuide } from "@/components/guides/content";
 
 export function WorkflowGuide({ guide }: { guide: RoleGuide }) {
@@ -10,68 +10,81 @@ export function WorkflowGuide({ guide }: { guide: RoleGuide }) {
   const id = useId();
   const step = guide.steps[selected];
 
-  const flow = <section id={`${id}-flow`} className="workspace-guide-flow scroll-mt-24" aria-label={guide.title}>
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 className="text-sm font-semibold">Tu flujo de trabajo</h2>
-        <p className="mt-2 text-xs leading-6 text-muted-foreground">{guide.intro}</p>
+  return (
+    <div className="workspace-panel-grid mt-6">
+      <aside className="workspace-context min-[1200px]:col-start-2 min-[1200px]:row-start-1" aria-label="Etapas de la guía">
+        <h2 className="text-sm font-semibold">Etapas de atención</h2>
+        <ol className="mt-2 grid gap-1 sm:grid-cols-2 min-[1200px]:grid-cols-1">
+          {guide.steps.map((node, index) => (
+            <li key={node.title} className="min-w-0">
+              <button
+                type="button"
+                id={`${id}-step-${index}`}
+                aria-controls={`${id}-detail`}
+                aria-pressed={selected === index}
+                className="flex min-h-11 w-full items-start gap-2.5 rounded-md border border-transparent px-2 py-2 text-left transition-colors hover:bg-muted aria-pressed:border-primary/20 aria-pressed:bg-secondary aria-pressed:text-primary"
+                onClick={() => setSelected(index)}
+              >
+                <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded border border-current font-mono text-[11px]">{index + 1}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium leading-5">{node.title}</span>
+                  {node.optional ? <span className="block text-xs text-muted-foreground">{node.branchLabel ?? "En paralelo"}</span> : null}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <section className="mt-5 border-t border-border pt-4" aria-label="Recordatorios">
+          <h2 className="text-sm font-semibold">Antes de continuar</h2>
+          <ul className="mt-2 space-y-2">
+            {guide.reminders.map((reminder) => <li key={reminder} className="flex gap-2 text-xs leading-5 text-muted-foreground">
+              <Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-primary" />{reminder}
+            </li>)}
+          </ul>
+        </section>
+      </aside>
+
+      <div className="min-w-0 min-[1200px]:col-start-1 min-[1200px]:row-start-1">
+        <p className="mb-4 max-w-[65ch] text-sm leading-6 text-muted-foreground">{guide.intro}</p>
+        <section id={`${id}-detail`} aria-labelledby={`${id}-step-${selected}`} className="overflow-hidden rounded-md border border-border">
+          <div key={selected} className="enter-page">
+            <header className="border-b border-border bg-muted px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-semibold">{step.title}</h2>
+                <span className="text-xs text-muted-foreground">Etapa {selected + 1} de {guide.steps.length}</span>
+              </div>
+            </header>
+            <div className="space-y-5 p-4 sm:p-5">
+              <p className="max-w-[65ch] text-sm leading-6">{step.description}</p>
+              <div>
+                <h3 className="text-sm font-semibold">Qué debes revisar</h3>
+                <ul className="mt-2 space-y-2.5">
+                  {step.checklist.map((item) => <li key={item} className="flex items-start gap-2 text-sm leading-6"><Check aria-hidden="true" className="mt-1 size-4 shrink-0 text-primary" />{item}</li>)}
+                </ul>
+              </div>
+              <div className="border-t border-border pt-4">
+                <h3 className="text-sm font-semibold">Qué ocurre después</h3>
+                <p className="mt-1 text-sm leading-6">{step.result}</p>
+                <div className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted-foreground"><Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><p>{step.exception}</p></div>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+            <Link href={step.href} prefetch={false} className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-white hover:bg-primary-hover">{step.link}<ArrowRight aria-hidden="true" className="size-4" /></Link>
+            <div className="flex gap-2">
+              <button type="button" disabled={selected === 0} onClick={() => setSelected(selected - 1)} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs hover:bg-muted disabled:opacity-40"><ArrowLeft aria-hidden="true" className="size-3.5" />Anterior</button>
+              <button type="button" disabled={selected === guide.steps.length - 1} onClick={() => setSelected(selected + 1)} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs hover:bg-muted disabled:opacity-40">Siguiente<ArrowRight aria-hidden="true" className="size-3.5" /></button>
+            </div>
+          </div>
+        </section>
+        <section className="mt-6 border-t border-border pt-4">
+          <h2 className="mb-2 text-base font-semibold">Preguntas frecuentes</h2>
+          <div className="divide-y divide-border">{guide.faq.map(({ question, answer }) => <details key={question} className="py-2">
+            <summary className="text-sm font-medium leading-6">{question}</summary>
+            <p className="mt-1 max-w-[65ch] text-sm leading-6 text-muted-foreground">{answer}</p>
+          </details>)}</div>
+        </section>
       </div>
-      <span className="text-xs font-medium text-primary">{guide.steps.length} etapas · explora a tu ritmo</span>
     </div>
-    <ol className="workspace-flow-nodes">{guide.steps.map((node, index) => <li key={node.title}>
-      <button type="button" id={`${id}-step-${index}`} aria-controls={`${id}-detail`} aria-pressed={selected === index} className="workspace-flow-node" onClick={() => setSelected(index)}>
-        <svg viewBox="0 0 56 56" width="48" height="48" aria-hidden="true"><rect x="5" y="5" width="46" height="46" rx="14" fill={selected === index ? "var(--primary)" : "var(--secondary)"} stroke={selected === index ? "var(--primary)" : "#dfc9f0"} strokeDasharray={node.optional ? "3 3" : undefined} /><text x="28" y="33" textAnchor="middle" fill={selected === index ? "white" : "var(--primary)"} fontSize="16" fontWeight={650} fontFamily="inherit">{index + 1}</text></svg>
-        <span className="workspace-flow-node-title">{node.title}</span>
-        <span className="workspace-flow-node-subtitle">{node.short}</span>
-        {node.optional ? <span className="workspace-flow-conditional">{node.branchLabel ?? "En paralelo"}</span> : null}
-      </button>
-      {index < guide.steps.length - 1 ? <svg className="workspace-flow-arrow" viewBox="0 0 32 16" aria-hidden="true"><path d="M1 8H28M23 3L28 8L23 13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={node.optional || guide.steps[index + 1].optional ? "3 3" : undefined} /></svg> : null}
-    </li>)}</ol>
-  </section>;
-
-  const detail = <section id={`${id}-detail`} aria-labelledby={`${id}-step-${selected}`} className="workspace-panel-section min-w-0 scroll-mt-24">
-    <p className="workspace-page-eyebrow">Etapa {selected + 1} de {guide.steps.length}</p>
-    <h2 className="text-xl font-semibold tracking-tight">{step.title}</h2>
-    <p className="mt-3 text-sm leading-7 text-muted-foreground">{step.description}</p>
-    <h3 className="mt-6 text-xs font-semibold">Qué debes revisar</h3>
-    <ul className="mt-4 space-y-4">{step.checklist.map((item) => <li key={item} className="flex items-start gap-3 text-sm leading-6">
-      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"><Check className="size-3" /></span>{item}
-    </li>)}</ul>
-    <div className="mt-6 rounded-xl bg-secondary/50 p-5">
-      <h3 className="text-xs font-semibold text-primary">Qué ocurre después</h3>
-      <p className="mt-2 text-sm leading-7">{step.result}</p>
-    </div>
-    <div className="mt-5 flex items-start gap-3 text-xs leading-6 text-muted-foreground"><Info className="mt-1 size-4 shrink-0 text-primary" /><p>{step.exception}</p></div>
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
-      <Link href={step.href} prefetch={false} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white">{step.link}<ArrowRight className="size-3.5" /></Link>
-      <div className="flex gap-3">
-        <button type="button" disabled={selected === 0} onClick={() => setSelected(selected - 1)} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Anterior</button>
-        <button type="button" disabled={selected === guide.steps.length - 1} onClick={() => setSelected(selected + 1)} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Siguiente</button>
-      </div>
-    </div>
-  </section>;
-
-  const reminders = <section className="workspace-panel-section">
-    <h2 className="text-sm font-semibold">Antes de continuar</h2>
-    <ul className="mt-4 space-y-4">
-      {guide.reminders.map((reminder, index) => <li key={reminder} className="flex gap-3 text-xs leading-6">
-        <span className="font-semibold tabular-nums text-primary">0{index + 1}</span>{reminder}
-      </li>)}
-    </ul>
-  </section>;
-  const faq = <section className="workspace-panel-section">
-    <h2 className="mb-3 text-sm font-semibold">Preguntas frecuentes</h2>
-    <div className="divide-y divide-border">{guide.faq.map(({ question, answer }) => <details key={question} className="py-3">
-      <summary className="text-xs font-medium leading-6">{question}</summary>
-      <p className="mt-3 text-xs leading-7 text-muted-foreground">{answer}</p>
-    </details>)}</div>
-  </section>;
-
-  return <div className="mt-7 space-y-6">
-    {flow}
-    <div className="workspace-panel-grid">
-      {detail}
-      <aside className="min-w-0 space-y-5">{reminders}{faq}</aside>
-    </div>
-  </div>;
+  );
 }

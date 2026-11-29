@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { desc } from "drizzle-orm";
 import { ManagementAuditPanel } from "@/components/settings/management-audit";
 import { SecuritySettings } from "@/components/settings/security-settings";
-import { SettingsPage } from "@/components/settings/settings-page";
+import { SettingsColumns, SettingsPage, SettingsSection } from "@/components/settings/settings-page";
 import { withReadDatabase } from "@/db";
 import { managementAudit, orderAdmissionPolicy } from "@/db/schema";
 import { requirePageAccess } from "@/modules/access/application/session";
@@ -29,10 +29,24 @@ export default async function SecuritySettingsPage() {
   const version = policy.updatedAt.toISOString();
   return (
     <SettingsPage title="Seguridad" description={canManage ? "Consulta los límites de registro y el historial de cambios administrativos." : "Consulta los límites de registro de pedidos."}>
-      <div className={canManage ? "grid items-start gap-5 @min-[55rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] sm:gap-6" : undefined}>
-        <SecuritySettings key={version} policy={values} version={version} updatedBy={policy.updatedBy} canManage={canManage} />
+      <SettingsColumns context={
+        <SettingsSection id="security-scope" title="Aplicación de los límites" description="Los valores se comparten entre las instancias del Gestor. Los cambios se aplican al guardar.">
+          <dl className="mt-3 divide-y divide-border border-y border-border text-sm">
+            <div className="py-3">
+              <dt className="text-xs text-muted-foreground">Acceso</dt>
+              <dd className="mt-1 font-medium">{canManage ? "Administración" : "Solo lectura"}</dd>
+            </div>
+            <div className="py-3">
+              <dt className="text-xs text-muted-foreground">Último cambio</dt>
+              <dd className="mt-1 break-words font-medium">{policy.updatedBy || "Configuración inicial"}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">La protección del tráfico HTTP se configura en el firewall de Vercel. No se almacenan direcciones IP en texto claro.</p>
+        </SettingsSection>
+      }>
+        <SecuritySettings key={version} policy={values} version={version} canManage={canManage} />
         {canManage ? <ManagementAuditPanel rows={auditRows} /> : null}
-      </div>
+      </SettingsColumns>
     </SettingsPage>
   );
 }

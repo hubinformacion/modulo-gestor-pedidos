@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Inventario" };
 export default async function InventoryPage() {
   await requirePageAccess();
   const rows = await inventoryRows();
-  return <><WorkspacePageHeading eyebrow="Catálogo" title="Inventario" description="Gestiona publicaciones, precios y unidades disponibles de ambos sellos." /><InventoryPanel rows={rows} /></>;
+  return <><WorkspacePageHeading title="Inventario" description="Gestiona publicaciones, precios y unidades disponibles de ambos sellos." /><InventoryPanel rows={rows} /></>;
 }

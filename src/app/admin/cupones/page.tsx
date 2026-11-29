@@ -11,5 +11,5 @@ export default async function CouponsPage() {
   const rows = await withReadDatabase((db) => db.select().from(coupons).orderBy(desc(coupons.createdAt)));
   const titles = await withReadDatabase((db) => db.select({ id: books.id, title: books.title }).from(books).orderBy(asc(books.title)));
   const at = await pricingClock();
-  return <><WorkspacePageHeading eyebrow="Campañas" title="Cupones de descuento" description="Genera códigos, define su público y controla la cantidad de usos disponibles." /><CouponsPanel titles={titles} at={at} rows={rows.map((row) => ({ ...row, startsAt: row.startsAt?.toISOString() ?? null, endsAt: row.endsAt?.toISOString() ?? null, version: row.updatedAt.toISOString() }))} /></>;
+  return <><WorkspacePageHeading title="Cupones de descuento" description="Genera códigos, define su público y controla la cantidad de usos disponibles." /><CouponsPanel titles={titles} at={at} rows={rows.map((row) => ({ ...row, startsAt: row.startsAt?.toISOString() ?? null, endsAt: row.endsAt?.toISOString() ?? null, version: row.updatedAt.toISOString() }))} /></>;
 }

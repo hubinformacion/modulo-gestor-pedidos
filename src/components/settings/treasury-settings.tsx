@@ -62,7 +62,7 @@ function Mailbox({ imprint, current, canManage }: { imprint: Imprint; current: s
         maxLength={254}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${inputId}-error` : canManage ? `${inputId}-hint` : undefined}
-        className="mt-2 h-11 w-full rounded-lg border border-input px-3 text-sm"
+        className="mt-2 h-11 w-full rounded-sm border border-input px-3 text-sm"
       />
       {canManage ? <>
         <p id={`${inputId}-hint`} className="mt-2 text-xs text-muted-foreground">Deja el campo vacío para retirar el buzón.</p>

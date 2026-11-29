@@ -39,10 +39,8 @@ const groups = [
   },
   { id: "configuracion", label: "Configuración", icon: Settings2, items: settings },
 ] as const;
-const utilityLinks = [
-  { href: "/admin/guia", label: "Guía de uso", icon: BookOpen },
-];
-const items = [...groups.flatMap((group) => group.items), ...utilityLinks];
+const guideLink = { href: "/admin/guia", label: "Guía de uso", icon: BookOpen };
+const items = [...groups.flatMap((group) => group.items), guideLink];
 const title = "Fondo Editorial";
 const preferenceKey = "fec:sidebar:v1";
 
@@ -139,7 +137,7 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
             {/* eslint-disable-next-line @next/next/no-img-element -- Reuse the application favicon as the workspace mark. */}
             <img src="/isotipo.svg" width={28} height={28} alt="" />
           </span>
-          <span className="workspace-expanded">{title}</span>
+          <span className="workspace-expanded"><strong className="block font-semibold">{title}</strong><span className="block text-[11px] font-normal text-muted-foreground">Gestor de pedidos</span></span>
         </Link>
         <nav aria-label="Menú principal" className="workspace-nav">
           <ul className="workspace-nav-groups">
@@ -173,9 +171,6 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
                 </li>
               );
             })}
-          </ul>
-          <ul className="workspace-nav-utilities">
-            {utilityLinks.map((item) => <li key={item.href}><NavigationLink item={item} current={current.href} compact={compact} onNavigate={closeMobile} /></li>)}
           </ul>
         </nav>
         <div className="workspace-account">
@@ -226,6 +221,9 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
             {detail ? <Link href={current.href}>{current.label}</Link> : <span aria-current="page">{current.label}</span>}
             {detail ? <><ChevronRight aria-hidden="true" /><span aria-current="page">Detalle</span></> : null}
           </nav>
+          <Link href={guideLink.href} prefetch={false} className="workspace-icon-button workspace-topbar-help" aria-label={guideLink.label} aria-current={pathname === guideLink.href ? "page" : undefined}>
+            <BookOpen aria-hidden="true" /><span>{guideLink.label}</span>
+          </Link>
         </header>
         <main id="contenido" tabIndex={-1} className="workspace-content">
           <div key={pathname} className="enter-page">{children}</div>

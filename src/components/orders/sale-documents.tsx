@@ -13,7 +13,7 @@ const dates = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle:
 
 export async function AdminSaleDocuments({ orderId, actor, invoice }: { orderId: string; actor: AuthorizedActor; invoice: boolean }) {
   const { issuances, documents, confirmedIds, canEdit } = await adminSaleDocuments(orderId, actor);
-  return <section className="rounded-xl border border-border p-4 sm:p-5">
+  return <section className="min-w-0 border-t border-border pt-4">
     <DetailCardHeading icon={ReceiptText} title="Boletas y facturas" aside={<span className="rounded-md bg-secondary px-3 py-1.5 text-xs font-semibold text-primary">{invoice ? "Factura" : "Boleta"}</span>} />
     {!issuances.length ? <p className="text-xs text-muted-foreground">La carga de documentos se habilita al verificar el pago del sello.</p> : <div className="divide-y divide-border">
       {issuances.map((issuance) => {

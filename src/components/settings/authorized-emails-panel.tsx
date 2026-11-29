@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { Mail, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { sileo } from "sileo";
 import { notifyAction } from "@/components/feedback/notify-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { addEmailAction, removeEmailAction } from "@/app/admin/actions";
 import { authorizedEmailSchema, MASTER_EMAIL, type AccessActionResult } from "@/modules/access/domain/policy";
+import { SettingsColumns } from "./settings-page";
 
 export type AuthorizedEmailRow = { email: string; addedBy: string; createdAt: string };
 
@@ -59,36 +60,56 @@ export function AuthorizedEmailsPanel({ rows, canManage }: { rows: AuthorizedEma
   }
 
   return (
-    <div className="grid items-start gap-5 @min-[42rem]:grid-cols-[minmax(0,1.7fr)_minmax(17rem,1fr)] sm:gap-6">
-      <section className="min-w-0 overflow-hidden rounded-xl border border-border" aria-labelledby="lista-correos">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/60 px-4 py-3.5 sm:px-5">
+    <SettingsColumns context={
+      <>
+        {canManage ? (
+          <form onSubmit={submit} noValidate className="min-w-0">
+            <h2 className="text-sm font-semibold">Añadir un correo</h2>
+            <p className="mb-5 mt-2 text-xs leading-5 text-muted-foreground">Autoriza a otra persona para ingresar con su cuenta de Google.</p>
+            <label htmlFor="authorized-email" className="mb-2 block text-xs font-medium">Correo electrónico</label>
+            <Input id="authorized-email" type="email" name="email" autoComplete="email" placeholder="correo@ejemplo.com" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); setMessage(null); }} disabled={pending} maxLength={254} className="h-11 rounded-sm" aria-invalid={emailError !== null} aria-describedby={emailError ? "email-error" : undefined} required />
+            {emailError ? <p id="email-error" role="alert" className="mt-2 text-xs text-destructive">{emailError}</p> : null}
+            <Button type="submit" className="mt-4 h-11 max-w-full gap-2 rounded-sm" disabled={pending}><Plus className="size-4" aria-hidden="true" />{pending ? "Guardando…" : "Autorizar correo"}</Button>
+          </form>
+        ) : (
+          <div className="min-w-0">
+            <span className="inline-flex rounded-sm bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">Solo lectura</span>
+            <h2 className="mt-4 text-sm font-semibold">Gestión de acceso</h2>
+            <p className="mt-2 text-xs leading-6 text-muted-foreground">Solo el correo maestro puede añadir o quitar correos. Contacta al administrador para solicitar un cambio.</p>
+          </div>
+        )}
+        {message ? <p role={message.success ? "status" : "alert"} className={`mt-4 text-sm leading-6 ${message.success ? "text-primary" : "text-destructive"}`}>{message.message}</p> : null}
+        <p className="mt-4 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">El correo maestro conserva siempre su acceso.</p>
+      </>
+    }>
+      <section className="min-w-0" aria-labelledby="lista-correos">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border bg-muted px-3 py-3">
           <h2 id="lista-correos" className="text-sm font-semibold">Personas autorizadas</h2>
-          <span className="rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">{rows.length} {rows.length === 1 ? "correo" : "correos"}</span>
+          <span className="text-xs tabular-nums text-muted-foreground">{rows.length} {rows.length === 1 ? "correo" : "correos"}</span>
         </div>
         <ul className="divide-y divide-border">
           {rows.map((row) => (
-            <li key={row.email} className="px-4 py-3.5 sm:px-5">
+            <li key={row.email} className="px-3 py-3.5">
               <div className="flex items-start gap-3">
-                <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground sm:flex" aria-hidden="true"><Mail className="size-4" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <p className="break-all text-sm font-medium">{row.email}</p>
-                    {row.email === MASTER_EMAIL ? <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-primary"><ShieldCheck className="size-3" aria-hidden="true" />Maestro</span> : null}
+                    {row.email === MASTER_EMAIL ? <span className="inline-flex items-center gap-1 rounded-sm bg-secondary px-2 py-1 text-xs font-medium text-primary"><ShieldCheck className="size-3" aria-hidden="true" />Maestro</span> : null}
                   </div>
-                  <p className="mt-2 break-all text-xs leading-5 text-muted-foreground">Añadido el {row.createdAt} · Por {row.addedBy}</p>
+                  <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">Añadido el {row.createdAt} · Por {row.addedBy}</p>
                 </div>
                 {canManage && row.email !== MASTER_EMAIL ? (
-                  <Button variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground hover:bg-destructive/5 hover:text-destructive" disabled={pending} onClick={() => { setConfirmEmail(row.email); setMessage(null); }} aria-label={`Revocar acceso de ${row.email}`}>
+                  <Button variant="ghost" size="icon" className="size-11 sm:size-9 shrink-0 text-muted-foreground hover:bg-destructive/5 hover:text-destructive" disabled={pending} onClick={() => { setConfirmEmail(row.email); setMessage(null); }} aria-label={`Revocar acceso de ${row.email}`}>
                     <Trash2 className="size-4" aria-hidden="true" />
                   </Button>
                 ) : null}
               </div>
               {confirmEmail === row.email ? (
-                <div className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 p-4" role="group" aria-label={`Confirmar revocación de ${row.email}`}>
+                <div className="mt-4 rounded-sm border border-destructive/20 bg-destructive/5 p-4" role="group" aria-label={`Confirmar revocación de ${row.email}`}>
                   <p className="text-sm leading-6">Este correo perderá acceso y se cerrarán sus sesiones.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button variant="destructive" className="h-9 px-3" disabled={pending} onClick={() => remove(row.email)}>{pending ? "Revocando…" : "Revocar acceso"}</Button>
-                    <Button variant="outline" className="h-9 px-3" disabled={pending} onClick={() => setConfirmEmail(null)}>Cancelar</Button>
+                    <Button variant="destructive" className="h-11 px-3 sm:h-9" disabled={pending} onClick={() => remove(row.email)}>{pending ? "Revocando…" : "Revocar acceso"}</Button>
+                    <Button variant="outline" className="h-11 px-3 sm:h-9" disabled={pending} onClick={() => setConfirmEmail(null)}>Cancelar</Button>
                   </div>
                 </div>
               ) : null}
@@ -96,26 +117,6 @@ export function AuthorizedEmailsPanel({ rows, canManage }: { rows: AuthorizedEma
           ))}
         </ul>
       </section>
-      <aside>
-        {canManage ? (
-          <form onSubmit={submit} noValidate className="rounded-xl border border-border bg-muted/40 p-4 sm:p-5">
-            <h2 className="text-sm font-semibold">Añadir un correo</h2>
-            <p className="mb-5 mt-2 text-xs leading-5 text-muted-foreground">Autoriza a otra persona para ingresar con su cuenta de Google.</p>
-            <label htmlFor="authorized-email" className="mb-2 block text-xs font-medium">Correo electrónico</label>
-            <Input id="authorized-email" type="email" name="email" autoComplete="email" placeholder="correo@ejemplo.com" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); setMessage(null); }} disabled={pending} maxLength={254} className="h-10 rounded-lg" aria-invalid={emailError !== null} aria-describedby={emailError ? "email-error" : undefined} required />
-            {emailError ? <p id="email-error" role="alert" className="mt-2 text-xs text-destructive">{emailError}</p> : null}
-            <Button type="submit" className="mt-4 h-10 max-w-full gap-2 rounded-lg" disabled={pending}><Plus className="size-4" aria-hidden="true" />{pending ? "Guardando…" : "Autorizar correo"}</Button>
-          </form>
-        ) : (
-          <div className="rounded-xl border border-border p-5">
-            <span className="inline-flex rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">Solo lectura</span>
-            <h2 className="mt-4 text-sm font-semibold">Gestión de acceso</h2>
-            <p className="mt-2 text-xs leading-6 text-muted-foreground">Solo el correo maestro puede añadir o quitar correos. Contacta al administrador para solicitar un cambio.</p>
-          </div>
-        )}
-        {message ? <p role={message.success ? "status" : "alert"} className={`mt-4 text-sm leading-6 ${message.success ? "text-primary" : "text-destructive"}`}>{message.message}</p> : null}
-        <p className="mt-4 px-1 text-xs leading-5 text-muted-foreground">El correo maestro conserva siempre su acceso.</p>
-      </aside>
-    </div>
+    </SettingsColumns>
   );
 }

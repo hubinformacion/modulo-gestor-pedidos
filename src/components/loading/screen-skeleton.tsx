@@ -1,5 +1,5 @@
 "use client";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Skeleton } from "boneyard-js/react";
 import type { SkeletonResult } from "boneyard-js";
 
@@ -7,8 +7,8 @@ const patterns = {
   back: { height: 16, bones: [[0, 0, 600, 12, 3]] },
   fiveTabs: { height: 56, bones: [[12, 14, 155, 26, 5], [192, 14, 155, 26, 5], [372, 14, 135, 26, 5], [532, 14, 180, 26, 5], [742, 14, 140, 26, 5]] },
   inventoryTable: { height: 554, bones: [[0, 0, 1120, 48, 0, true], ...Array.from({ length: 9 }, (_, i) => [12 + i * 123, 18, 90, 11, 3]), ...Array.from({ length: 5 }, (_, i) => [[12, 85 + i * 100, 90, 12, 3], [135, 76 + i * 100, 180, 16, 4], [350, 85 + i * 100, 120, 13, 3], [505, 78 + i * 100, 100, 25, 6], [640, 85 + i * 100, 70, 13, 3], [745, 85 + i * 100, 70, 13, 3], [845, 85 + i * 100, 40, 13, 3], [910, 78 + i * 100, 70, 25, 6], [1005, 75 + i * 100, 95, 32, 7]]).flat()] },
-  loginHeading: { height: 98, bones: [[145, 0, 310, 28, 5], [50, 52, 500, 12, 3], [130, 77, 340, 12, 3]] },
-  heading: { height: 96, bones: [[0, 0, 120, 10, 3], [0, 24, 280, 30, 5], [0, 73, 480, 12, 3]] },
+  loginHeading: { height: 65, bones: [[0, 0, 310, 28, 4], [0, 43, 500, 12, 3]] },
+  heading: { height: 62, bones: [[0, 0, 280, 29, 4], [0, 43, 480, 12, 3]] },
   field: { height: 64, bones: [[0, 0, 170, 9, 3], [0, 21, 600, 43, 8]] },
   action: { height: 40, bones: [[0, 0, 600, 40, 8]] },
   tabs: { height: 56, bones: [[10, 12, 140, 30, 6], [220, 12, 140, 30, 6], [430, 12, 140, 30, 6]] },
@@ -30,7 +30,7 @@ function Bones({ kind }: { kind: keyof typeof patterns }) {
   // Patterns are authored in pixels; Boneyard expects horizontal coordinates in percent.
   const bones: SkeletonResult = { name: `loading-${kind}`, viewportWidth: width, width, height: pattern.height, bones: pattern.bones.map(([x, y, w, h, radius, container]) => ({ x: Number(x) / width * 100, y: Number(y), w: Number(w) / width * 100, h: Number(h), r: radius as number, c: container === true })) };
 
-  return <div aria-hidden="true" data-loading-bones><Skeleton loading initialBones={bones} color="#e8e4ee" animate="pulse" fallback={<div className="rounded-lg bg-muted motion-safe:animate-pulse" style={{ height: pattern.height }} />}><div style={{ height: pattern.height }} /></Skeleton></div>;
+  return <div aria-hidden="true" data-loading-bones><Skeleton loading initialBones={bones} color="#eeedf0" animate="pulse" fallback={<div className="rounded-lg bg-muted motion-safe:animate-pulse" style={{ height: pattern.height }} />}><div style={{ height: pattern.height }} /></Skeleton></div>;
 }
 function LoadingRegion({ label, children }: { label: string; children: ReactNode }) {
   return <div role="status" aria-busy="true" aria-label={label} className="min-w-0"><div aria-hidden="true">{children}</div><span className="sr-only">{label}…</span></div>;
@@ -42,47 +42,92 @@ function Filters({ count = 3, boxed = false, compact = false }: { count?: number
   return <div className={`mt-5 grid items-end gap-4 sm:grid-cols-2 ${count === 2 ? "xl:grid-cols-[minmax(0,1fr)_11rem_auto]" : count === 4 ? "xl:grid-cols-[minmax(12rem,1fr)_auto_auto_auto_auto]" : "xl:grid-cols-[minmax(0,1fr)_11rem_11rem_auto]"} ${compact ? "workspace-compact-filters" : boxed ? "workspace-filters" : ""}`}>{Array.from({ length: count }, (_, i) => <Bones key={i} kind="field" />)}<div className="w-28"><Bones kind="action" /></div></div>;
 }
 function Table({ inventory = false, orders = false }: { inventory?: boolean; orders?: boolean }) {
-  return <div className="mt-5 overflow-hidden rounded-xl border border-border">
-    <div className="divide-y divide-border md:hidden">{Array.from({ length: 3 }, (_, index) => <div key={index} className="space-y-4 p-5">
+  return <div className="mt-5 overflow-hidden rounded-[4px] border border-border">
+    <div className={`divide-y divide-border ${orders ? "@min-[51rem]/inbox:hidden" : "md:hidden"}`}>{Array.from({ length: 3 }, (_, index) => <div key={index} className="space-y-4 p-5">
       <Bones kind="back" /><Bones kind={inventory ? "lines" : "heading"} />
       <div className="grid grid-cols-2 gap-4"><Bones kind="field" /><Bones kind="field" /></div>
       <div className="w-36"><Bones kind="action" /></div>
     </div>)}</div>
-    <div className="hidden overflow-x-auto md:block"><div className={orders ? "min-w-[1200px]" : inventory ? "min-w-[1120px]" : "min-w-[850px]"}><Bones kind={orders ? "ordersTable" : inventory ? "inventoryTable" : "table"} /></div></div>
+    <div className={`hidden overflow-x-auto ${orders ? "@min-[51rem]/inbox:block" : "md:block"}`}><div className={orders ? "min-w-[960px]" : inventory ? "min-w-[1120px]" : "min-w-[850px]"}><Bones kind={orders ? "ordersTable" : inventory ? "inventoryTable" : "table"} /></div></div>
   </div>;
 }
-function SidePanel() { return <aside className="space-y-5"><Card><Bones kind="summary" /></Card><Card><Bones kind="lines" /></Card></aside>; }
 
 function WorkspaceHeadingBones() {
-  return <div className="flex flex-wrap justify-between gap-5"><div className="w-full max-w-xl"><Bones kind="heading" /></div><div className="w-28 pt-5"><Bones kind="action" /></div></div>;
+  return <div className="flex flex-wrap justify-between gap-5"><div className="w-full max-w-xl"><Bones kind="heading" /></div><div className="w-28"><Bones kind="action" /></div></div>;
 }
 export function OrdersSkeleton() {
-  return <LoadingRegion label="Cargando pedidos"><WorkspaceHeadingBones /><Filters compact /><Table orders /><div className="mt-5 flex justify-between"><div className="w-32"><Bones kind="action" /></div><div className="w-40"><Bones kind="action" /></div></div></LoadingRegion>;
-}
-export function InventorySkeleton() {
-  return <LoadingRegion label="Cargando inventario"><WorkspaceHeadingBones /><div className="workspace-stock-metrics mt-6">{Array.from({ length: 4 }, (_, i) => <Card key={i}><Bones kind="lines" /></Card>)}</div><Filters compact /><div className="mt-5 w-48"><Bones kind="back" /></div><Table inventory /></LoadingRegion>;
-}
-export function AdminOrderSkeleton() {
-  return <LoadingRegion label="Cargando atención del pedido">
-    <div className="mx-auto w-full min-w-0 max-w-[92rem] space-y-4">
-      <Card><WorkspaceHeadingBones /></Card>
-      <div className="grid grid-cols-4 divide-x divide-border rounded-xl border border-border">
-        {Array.from({ length: 4 }, (_, index) => <div key={index} className="min-w-0 px-1 py-2 sm:px-4"><Bones kind="action" /></div>)}
+  return <LoadingRegion label="Cargando pedidos">
+    <div className="@container/inbox min-w-0">
+      <WorkspaceHeadingBones />
+      <div className="my-5 grid items-end gap-3 border-y border-border py-4 @min-[35rem]/inbox:grid-cols-2 @min-[52rem]/inbox:grid-cols-[minmax(0,1fr)_minmax(9rem,.5fr)_minmax(10rem,.6fr)_auto]">
+        {Array.from({ length: 3 }, (_, index) => <Bones key={index} kind="field" />)}
+        <div className="min-w-24"><Bones kind="action" /></div>
       </div>
-      <Card><div className="max-w-lg"><Bones kind="lines" /></div></Card>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card><Bones kind="action" /></Card>
-        <Card><Bones kind="lines" /></Card>
-      </div>
-      <Card><Bones kind="summary" /></Card>
+      <Table orders />
     </div>
   </LoadingRegion>;
 }
+export function InventorySkeleton() {
+  return <LoadingRegion label="Cargando inventario"><WorkspaceHeadingBones /><div className="workspace-stock-metrics mt-5">{Array.from({ length: 4 }, (_, i) => <div key={i} className="workspace-stock-metric"><Bones kind="back" /><Bones kind="action" /></div>)}</div><Filters compact /><div className="mt-5 w-48"><Bones kind="back" /></div><Table inventory /></LoadingRegion>;
+}
+export function AdminOrderSkeleton() {
+  return <LoadingRegion label="Cargando atención del pedido">
+    <div className="@container/order mx-auto w-full min-w-0 max-w-[92rem] space-y-6">
+      <WorkspaceHeadingBones />
+      <div className="grid grid-cols-4 gap-3 border-b border-border">
+        {Array.from({ length: 4 }, (_, index) => <div key={index} className="min-w-0 py-2"><Bones kind="action" /></div>)}
+      </div>
+      <div className="grid items-start gap-x-8 gap-y-6 @min-[45rem]/order:grid-cols-[minmax(0,1fr)_minmax(14rem,clamp(14rem,28cqi,18rem))]">
+        <div className="min-w-0 space-y-5">
+          <div className="max-w-lg"><Bones kind="heading" /></div>
+          <div className="border-y border-border py-4"><Bones kind="action" /></div>
+          <Bones kind="summary" />
+        </div>
+        <div className="border-t border-border pt-5 @min-[45rem]/order:border-l @min-[45rem]/order:border-t-0 @min-[45rem]/order:pl-5 @min-[45rem]/order:pt-0">
+          <Bones kind="lines" />
+        </div>
+      </div>
+    </div>
+  </LoadingRegion>;
+}
+function PublicLoading({ tracking = false }: { tracking?: boolean }) {
+  return (
+    <main id="contenido" className="public-order-surface mx-auto w-full max-w-[88rem] px-4 py-6 sm:px-8 sm:py-8">
+      <LoadingRegion label={tracking ? "Cargando seguimiento del pedido" : "Cargando publicaciones"}>
+        <div className="mb-5 border-b border-border pb-3 sm:mb-6">
+          <div className={`max-w-80 ${tracking ? "" : "mx-auto"}`}><Bones kind="heading" /></div>
+        </div>
+        <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_16rem] min-[1120px]:grid-cols-[8.5rem_minmax(0,1fr)_17.5rem] min-[1120px]:gap-5 min-[1320px]:grid-cols-[10rem_minmax(0,1fr)_19rem] min-[1320px]:gap-6">
+          <div className="min-w-0 rounded-sm border border-border bg-muted/35 min-[900px]:col-span-2 min-[1120px]:col-span-1">
+            <div className="min-[1120px]:hidden"><Bones kind={tracking ? "tabs" : "fourTabs"} /></div>
+            <div className="hidden divide-y divide-border min-[1120px]:block">
+              {Array.from({ length: tracking ? 3 : 4 }, (_, index) => <div key={index} className="p-2"><Bones kind="back" /></div>)}
+            </div>
+          </div>
+          <div className="min-w-0 rounded-sm border border-border">
+            <div className="border-b border-border bg-muted/40 px-4 py-4"><Bones kind="back" /></div>
+            <div className="space-y-4 p-4 sm:p-6">
+              {tracking ? <><Bones kind="summary" /><Bones kind="lines" /></> : (
+                <>
+                  <Bones kind="field" />
+                  <div className="divide-y divide-border rounded-sm border border-border">
+                    {Array.from({ length: 3 }, (_, index) => <div key={index} className="p-3"><Bones kind="publication" /></div>)}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+          <aside className="min-w-0 rounded-sm border border-border p-4"><Bones kind="summary" /></aside>
+        </div>
+      </LoadingRegion>
+    </main>
+  );
+}
 export function TrackingSkeleton() {
-  return <main id="contenido" className="public-order-surface mx-auto w-full max-w-6xl px-5 py-7 sm:px-10 sm:py-10"><LoadingRegion label="Cargando seguimiento del pedido"><Bones kind="heading" /><div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]"><div className="overflow-hidden rounded-2xl border border-border"><div className="bg-secondary/40 p-5"><Bones kind="heading" /></div><div className="border-b border-border"><Bones kind="tabs" /></div><div className="space-y-4 p-5"><Card><Bones kind="summary" /></Card><Card><Bones kind="lines" /></Card></div></div><SidePanel /></div></LoadingRegion></main>;
+  return <PublicLoading tracking />;
 }
 export function PublicationSkeleton() {
-  return <main id="contenido" className="public-order-surface mx-auto w-full max-w-6xl px-5 py-6 sm:px-10 sm:py-10"><LoadingRegion label="Cargando publicaciones"><header className="mb-7 border-b border-border pb-6 sm:mb-9 sm:pb-8"><Bones kind="heading" /></header><div className="mb-8 border-b border-border"><Bones kind="fourTabs" /></div><div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10"><div><Bones kind="heading" /><div className="my-5"><Bones kind="field" /></div><div className="space-y-3">{Array.from({ length: 3 }, (_, i) => <Card key={i}><Bones kind="publication" /></Card>)}</div><div className="mt-6 w-32"><Bones kind="action" /></div></div><aside><Card><Bones kind="summary" /></Card></aside></div></LoadingRegion></main>;
+  return <PublicLoading />;
 }
 export function LoginSkeleton({ checking = false }: { checking?: boolean }) {
   return <main id="contenido" className="login-surface"><div className="login-card"><LoadingRegion label={checking ? "Comprobando acceso" : "Cargando inicio de sesión"}><div className="login-brand"><div className="w-12"><Bones kind="action" /></div></div><div className="mt-7"><Bones kind="loginHeading" /></div><div className="mt-8"><Bones kind="action" /></div><div className="login-access-note"><div className="w-full space-y-3"><Bones kind="back" /><Bones kind="back" /></div></div></LoadingRegion></div></main>;
@@ -93,9 +138,33 @@ export function DiscountsSkeleton({ coupons = false }: { coupons?: boolean }) {
 }
 
 export function DashboardSkeleton() {
-  return <LoadingRegion label="Cargando reporte"><WorkspaceHeadingBones /><div className="workspace-dashboard-sections mt-6">{Array.from({ length: 3 }, (_, i) => <Card key={i}><Bones kind="back" /><div className="mt-3"><Bones kind="back" /></div></Card>)}</div><div className="workspace-compact-filters grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(17rem,1.4fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_auto]">{Array.from({length: 3}, (_, i) => <Bones key={i} kind="field" />)}<div className="w-24"><Bones kind="action" /></div></div><div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({length: 4}, (_, i) => <Card key={i}><Bones kind="lines" /></Card>)}</div><div className="mt-6 grid gap-5 lg:grid-cols-2">{Array.from({length: 2}, (_, i) => <Card key={i}><Bones kind="preview" /></Card>)}</div><div className="mt-6"><Card><Bones kind="preview" /></Card></div></LoadingRegion>;
+  return (
+    <LoadingRegion label="Cargando reporte">
+      <WorkspaceHeadingBones />
+      <div className="mt-5 border-b border-border"><Bones kind="tabs" /></div>
+      <Filters compact />
+      <div className="workspace-stock-metrics mt-5">{Array.from({ length: 4 }, (_, index) => (
+        <div key={index} className="workspace-stock-metric"><Bones kind="back" /><Bones kind="action" /></div>
+      ))}</div>
+      <div className="workspace-panel-grid mt-5">
+        <div className="min-w-0 space-y-5"><Bones kind="preview" /><Bones kind="preview" /></div>
+        <aside className="workspace-context"><Bones kind="lines" /></aside>
+      </div>
+    </LoadingRegion>
+  );
 }
 
 export function GuideSkeleton() {
-  return <LoadingRegion label="Cargando guía de uso"><WorkspaceHeadingBones /><div className="workspace-guide-flow mt-7"><Bones kind="back" /><div className="workspace-flow-nodes mt-6" style={{ "--flow-count": 5 } as CSSProperties}>{Array.from({ length: 5 }, (_, i) => <div key={i} className="rounded-xl border border-border p-4"><Bones kind="lines" /></div>)}</div></div><div className="workspace-panel-grid mt-6"><Card><Bones kind="heading" /><Bones kind="lines" /><Bones kind="lines" /></Card><div className="space-y-5"><Card><Bones kind="lines" /></Card><Card><Bones kind="lines" /></Card></div></div></LoadingRegion>;
+  return (
+    <LoadingRegion label="Cargando guía de uso">
+      <WorkspaceHeadingBones />
+      <div className="workspace-panel-grid mt-6">
+        <aside className="workspace-context min-[1200px]:col-start-2 min-[1200px]:row-start-1"><Bones kind="lines" /></aside>
+        <div className="min-w-0 min-[1200px]:col-start-1 min-[1200px]:row-start-1">
+          <Bones kind="back" />
+          <div className="mt-4"><Card><Bones kind="heading" /><Bones kind="lines" /><Bones kind="lines" /></Card></div>
+        </div>
+      </div>
+    </LoadingRegion>
+  );
 }

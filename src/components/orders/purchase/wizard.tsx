@@ -143,59 +143,73 @@ export function OrderWizard({ initialDeliveryRates, catalog, campuses, initialPr
   }
 
   return (
-    <div ref={wizardRef} className="scroll-mt-6">
-      {step === 3 ? <div className="mb-4 flex justify-end"><Button variant="ghost" className="text-xs text-primary" disabled={submitting} onClick={() => startTransition(async () => {
-        const prices = await reviewPricingAction({ cart, buyer, delivery, couponCode: couponOffer?.code ?? "" }).catch(() => ({ success: false as const, message: "No pudimos actualizar los precios. Reintenta." }));
-        if (!prices.success) { showErrors([{ path: ["form"], message: prices.message }]); return; }
-        setPricedCatalog([...prices.catalog, ...currentCatalog.filter((book) => !prices.catalog.some((current) => current.id === book.id)).map((book) => ({ ...book, stock: 0 }))]); setRates(prices.rates); setPricingAt(prices.at); setCouponOffer(prices.coupon); setConsentAccepted(false);
-      })}>Actualizar precios</Button></div> : null}
-      <nav aria-label="Pasos del pedido" className="mb-8 border-b border-border">
-        <ol className="grid grid-cols-4">
-          {steps.map((item, index) => <li key={item.name}>
-            <button type="button" disabled={index > step || submitting} onClick={() => goTo(index)} aria-current={index === step ? "step" : undefined} className={cn("-mb-px flex min-h-16 w-full flex-col items-center justify-center gap-1.5 border-b-2 px-1 pb-3 text-xs font-medium sm:flex-row sm:gap-2 sm:text-xs", index === step ? "border-primary text-primary" : "border-transparent text-muted-foreground", index > step && "opacity-50")}>
-              <span className={cn("flex size-6 items-center justify-center rounded-full text-xs tabular-nums", index === step ? "bg-primary text-white" : index < step ? "bg-secondary text-primary" : "bg-muted")}>{index + 1}</span>{item.name}
-            </button>
-          </li>)}
+    <div ref={wizardRef} className="grid min-w-0 scroll-mt-6 items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_16rem] min-[1120px]:grid-cols-[8.5rem_minmax(0,1fr)_17.5rem] min-[1120px]:gap-5 min-[1320px]:grid-cols-[10rem_minmax(0,1fr)_19rem] min-[1320px]:gap-6">
+      <nav aria-label="Pasos del pedido" className="min-w-0 min-[900px]:col-span-2 min-[1120px]:col-span-1 min-[1120px]:sticky min-[1120px]:top-5">
+        <ol className="grid grid-cols-4 divide-x divide-border rounded-sm border border-border bg-white min-[1120px]:grid-cols-1 min-[1120px]:divide-x-0 min-[1120px]:divide-y">
+          {steps.map((item, index) => (
+            <li key={item.name} className="min-w-0">
+              <button
+                type="button"
+                disabled={index > step || submitting}
+                onClick={() => goTo(index)}
+                aria-current={index === step ? "step" : undefined}
+                className={cn(
+                  "flex min-h-14 w-full flex-col items-center justify-center gap-1.5 border-b-2 border-transparent px-px py-1.5 text-[.6875rem] font-medium text-muted-foreground transition-colors focus-visible:outline-offset-[-3px] sm:flex-row sm:gap-2 sm:px-2 sm:text-xs min-[1120px]:min-h-12 min-[1120px]:justify-start min-[1120px]:border-b-0 min-[1120px]:border-l-2 min-[1120px]:px-2.5",
+                  index === step && "border-primary bg-secondary/70 font-semibold text-primary",
+                  index < step && "text-foreground hover:bg-muted",
+                )}
+              >
+                <span className={cn("grid size-5 shrink-0 place-items-center rounded-sm border border-border text-[.6875rem] tabular-nums", index === step ? "border-primary bg-primary text-white" : index < step ? "border-primary/25 bg-secondary/70 text-primary" : "bg-muted/50")}>{index + 1}</span>
+                {item.name}
+              </button>
+            </li>
+          ))}
         </ol>
       </nav>
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
-        <form id="order-wizard-form" noValidate onSubmit={submit} className="min-w-0" aria-busy={submitting}>
-          <fieldset disabled={submitting} className="min-w-0">
-          <div className="mb-7 text-center">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Paso {step + 1} de 4</p>
-            <h2 ref={headingRef} tabIndex={-1} className="page-heading scroll-mt-6 outline-none">{steps[step].title}</h2>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">{steps[step].description}</p>
+      <form id="order-wizard-form" noValidate onSubmit={submit} className="min-w-0 rounded-sm border border-border bg-white" aria-busy={submitting}>
+        <fieldset disabled={submitting} className="min-w-0">
+          <div className="border-b border-border bg-muted/35 px-4 py-4 text-center sm:px-6 sm:py-5">
+            <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-6 text-xl font-semibold tracking-tight outline-none sm:text-2xl">{steps[step].title}</h2>
+            <p className="mx-auto mt-1.5 max-w-lg text-sm leading-6 text-muted-foreground">{steps[step].description}</p>
           </div>
-          {errorMessage ? <div ref={errorRef} tabIndex={-1} role="alert" className="mb-5 rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm leading-6 text-destructive outline-none focus-visible:ring-2 focus-visible:ring-destructive">
-            <p className="font-semibold">Revisa los datos para continuar</p>
-            {Object.keys(errors).length ? <ul className="mt-2 list-disc space-y-1 pl-5">{Object.entries(errors).map(([field, message]) => {
-              const targetId = field === "billingRuc" ? "billing-ruc" : field === "billingBusinessName" ? "billing-business" : field === "billingAddress" ? "billing-address" : field === "accepted" ? "privacy-consent" : field === "recipientDocument" ? "delivery-recipient-document" : field === "recipientPhone" ? "delivery-recipient-phone" : field === "form" ? null : step === 0 ? "book-search" : `${step === 1 ? "buyer" : "delivery"}-${field}`;
-              return <li key={field}>{targetId ? <a href={`#${targetId}`} className="inline-flex min-h-11 items-center underline underline-offset-4" onClick={(event) => {
-                const target = document.getElementById(targetId);
-                if (target) { event.preventDefault(); scrollWizardTo(target.parentElement ?? target, target); }
-              }}>{message}</a> : message}</li>;
-            })}</ul> : <p className="mt-2">{errorMessage}</p>}
-          </div> : null}
-          <div key={step} className="enter-page">
-            {step === 0 ? <CatalogStep at={pricingAt} catalog={currentCatalog} cart={cart} customerType={buyer.type} onQuantity={quantityChange} /> : null}
-            {step === 1 ? <BuyerStep buyer={buyer} campuses={campuses} errors={errors} onChange={(value) => { setBuyer(value); resetValidation(); }} /> : null}
-            {step === 2 && quote.shippingUnavailable ? <p role="alert" className="mb-4 rounded-lg bg-destructive/5 p-3 text-xs leading-6 text-destructive">El delivery no está disponible para esta zona. Puedes seleccionar recojo en biblioteca.</p> : null}
-            {step === 2 ? <DeliveryStep delivery={delivery} campuses={campuses} errors={errors} buyer={buyer} onChange={(value) => { setDelivery(value); if (value.type === "recojo_campus") setBuyer((current) => ({ ...current, billingAddressMode: "custom" })); resetValidation(); }} /> : null}
-            {step === 3 ? <ConfirmationStep buyer={buyer} delivery={delivery} campuses={campuses} errors={errors} onBuyerChange={(value) => { setBuyer(value); resetValidation(); }} onEdit={(value) => { setConsentAccepted(false); goTo(value); }} /> : null}
+          <div className="min-w-0 p-4 sm:p-6">
+            {errorMessage ? <div ref={errorRef} tabIndex={-1} role="alert" className="mb-4 rounded-sm border border-destructive/20 bg-destructive/5 p-4 text-sm leading-6 text-destructive outline-none focus-visible:ring-2 focus-visible:ring-destructive">
+              <p className="font-semibold">Revisa los datos para continuar</p>
+              {Object.keys(errors).length ? <ul className="mt-2 list-disc space-y-1 pl-5">{Object.entries(errors).map(([field, message]) => {
+                const targetId = field === "billingRuc" ? "billing-ruc" : field === "billingBusinessName" ? "billing-business" : field === "billingAddress" ? "billing-address" : field === "accepted" ? "privacy-consent" : field === "recipientDocument" ? "delivery-recipient-document" : field === "recipientPhone" ? "delivery-recipient-phone" : field === "form" ? null : step === 0 ? "book-search" : `${step === 1 ? "buyer" : "delivery"}-${field}`;
+                return <li key={field}>{targetId ? <a href={`#${targetId}`} className="inline-flex min-h-11 items-center underline underline-offset-4" onClick={(event) => {
+                  const target = document.getElementById(targetId);
+                  if (target) { event.preventDefault(); scrollWizardTo(target.parentElement ?? target, target); }
+                }}>{message}</a> : message}</li>;
+              })}</ul> : <p className="mt-2">{errorMessage}</p>}
+            </div> : null}
+            <div key={step} className="enter-page">
+              {step === 0 ? <CatalogStep at={pricingAt} catalog={currentCatalog} cart={cart} customerType={buyer.type} onQuantity={quantityChange} /> : null}
+              {step === 1 ? <BuyerStep buyer={buyer} campuses={campuses} errors={errors} onChange={(value) => { setBuyer(value); resetValidation(); }} /> : null}
+              {step === 2 && quote.shippingUnavailable ? <p role="alert" className="mb-4 rounded-sm border border-destructive/20 bg-destructive/5 p-3 text-xs leading-6 text-destructive">El delivery no está disponible para esta zona. Puedes seleccionar recojo en biblioteca.</p> : null}
+              {step === 2 ? <DeliveryStep delivery={delivery} campuses={campuses} errors={errors} buyer={buyer} onChange={(value) => { setDelivery(value); if (value.type === "recojo_campus") setBuyer((current) => ({ ...current, billingAddressMode: "custom" })); resetValidation(); }} /> : null}
+              {step === 3 ? <ConfirmationStep buyer={buyer} delivery={delivery} campuses={campuses} errors={errors} onBuyerChange={(value) => { setBuyer(value); resetValidation(); }} onEdit={(value) => { setConsentAccepted(false); goTo(value); }} /> : null}
+            </div>
           </div>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
-            {step > 0 ? <Button type="button" variant="ghost" className="h-11 gap-2 px-3" onClick={() => goTo(step - 1)}><ArrowLeft aria-hidden="true" />Volver</Button> : <span />}
-            {step < 3 ? <Button type="submit" className="h-11 gap-2 px-5" disabled={step === 0 && currentCatalog.length === 0}>Continuar<ArrowRight aria-hidden="true" /></Button> : null}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/35 px-4 py-3 sm:px-6">
+            {step > 0 ? <Button type="button" variant="outline" className="h-11 gap-2 px-3" onClick={() => goTo(step - 1)}><ArrowLeft aria-hidden="true" />Volver</Button> : <span />}
+            {step < 3 ? <Button type="submit" className="h-11 gap-2 px-5" disabled={step === 0 && currentCatalog.length === 0}>Continuar<ArrowRight aria-hidden="true" /></Button> : (
+              <Button type="button" variant="ghost" className="h-11 text-xs text-primary" onClick={() => startTransition(async () => {
+                const prices = await reviewPricingAction({ cart, buyer, delivery, couponCode: couponOffer?.code ?? "" }).catch(() => ({ success: false as const, message: "No pudimos actualizar los precios. Reintenta." }));
+                if (!prices.success) { showErrors([{ path: ["form"], message: prices.message }]); return; }
+                setPricedCatalog([...prices.catalog, ...currentCatalog.filter((book) => !prices.catalog.some((current) => current.id === book.id)).map((book) => ({ ...book, stock: 0 }))]);
+                setRates(prices.rates); setPricingAt(prices.at); setCouponOffer(prices.coupon); setConsentAccepted(false);
+              })}>Actualizar precios</Button>
+            )}
           </div>
-          </fieldset>
-        </form>
-        <aside className="space-y-5 lg:sticky lg:top-6" aria-label="Resumen y envío del pedido">
+        </fieldset>
+      </form>
+      <aside className="min-w-0 space-y-3 min-[900px]:sticky min-[900px]:top-5" aria-label="Resumen y envío del pedido">
         <OrderSummary quote={quote} editable={step === 0 && !submitting} onRemove={(bookId) => { setCart((current) => current.filter((item) => item.bookId !== bookId)); resetValidation(); }} onEdit={step === 3 && !submitting ? () => goTo(0) : undefined} confirmation={step === 3} />
-        {step === 3 ? <details className="group rounded-xl border border-border bg-white"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-5 text-xs font-medium [&::-webkit-details-marker]:hidden">¿Tienes un cupón?<ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary><div className="border-t border-border p-5"><label htmlFor="order-coupon" className="sr-only">Código de cupón</label><div className="flex gap-2"><input id="order-coupon" value={couponInput} onChange={(event) => { setCouponInput(event.target.value.toUpperCase()); setCouponOffer(null); setCouponMessage(""); setConsentAccepted(false); }} maxLength={32} placeholder="Ingresa tu código" disabled={submitting} className="h-10 min-w-0 flex-1 rounded-lg border border-input px-3 text-xs" /><Button type="button" variant="outline" className="h-10" disabled={submitting || !couponInput.trim()} onClick={applyCoupon}>Aplicar</Button></div>{couponOffer ? <Button type="button" variant="ghost" className="mt-2 h-8 px-0 text-xs text-primary" disabled={submitting} onClick={() => { setCouponOffer(null); setCouponInput(""); setCouponMessage(""); setConsentAccepted(false); }}>Retirar cupón</Button> : null}<p className="mt-3 text-xs leading-5 text-muted-foreground">Promociones y cupones no se combinan. Conservamos la opción con mayor ahorro.</p>{couponMessage ? <p role="status" className="mt-3 text-xs leading-6 text-primary">{couponMessage}</p> : null}</div></details> : null}
-          {step === 3 ? <OrderConsent accepted={consentAccepted} onAccepted={(value) => { setConsentAccepted(value); setErrorMessage(""); }} disabled={!consentAccepted || submitting || !submissionEnabled} pending={submitting} enabled={submissionEnabled} /> : null}
-          <AccountBreakdown quote={quote} />
-        </aside>
-      </div>
+        {step === 3 ? <details className="group rounded-sm border border-border bg-white"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-xs font-medium [&::-webkit-details-marker]:hidden">¿Tienes un cupón?<ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary><div className="border-t border-border p-4"><label htmlFor="order-coupon" className="sr-only">Código de cupón</label><div className="flex gap-2"><input id="order-coupon" value={couponInput} onChange={(event) => { setCouponInput(event.target.value.toUpperCase()); setCouponOffer(null); setCouponMessage(""); setConsentAccepted(false); }} maxLength={32} placeholder="Ingresa tu código" disabled={submitting} className="h-10 min-w-0 flex-1 rounded-sm border border-input px-3 text-xs" /><Button type="button" variant="outline" className="h-10" disabled={submitting || !couponInput.trim()} onClick={applyCoupon}>Aplicar</Button></div>{couponOffer ? <Button type="button" variant="ghost" className="mt-2 h-8 px-0 text-xs text-primary" disabled={submitting} onClick={() => { setCouponOffer(null); setCouponInput(""); setCouponMessage(""); setConsentAccepted(false); }}>Retirar cupón</Button> : null}<p className="mt-3 text-xs leading-5 text-muted-foreground">Promociones y cupones no se combinan. Conservamos la opción con mayor ahorro.</p>{couponMessage ? <p role="status" className="mt-3 text-xs leading-6 text-primary">{couponMessage}</p> : null}</div></details> : null}
+        <AccountBreakdown quote={quote} />
+        {step === 3 ? <OrderConsent accepted={consentAccepted} onAccepted={(value) => { setConsentAccepted(value); setErrorMessage(""); }} disabled={!consentAccepted || submitting || !submissionEnabled} pending={submitting} enabled={submissionEnabled} /> : null}
+      </aside>
     </div>
   );
 }
