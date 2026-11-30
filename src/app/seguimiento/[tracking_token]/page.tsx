@@ -1,7 +1,7 @@
 import { formatOrderNumber } from "@/modules/orders/domain/number";
 import { CancelOrderControls } from "@/components/orders/cancel-order-controls";
 import { canBuyerCancel } from "@/modules/orders/domain/cancellation-validation";
-import { customerSaleDocuments } from "@/modules/orders/data/sale-documents";
+import { customerSaleIssuances } from "@/modules/orders/data/sale-documents";
 import { StoredAttachmentPreview } from "@/components/orders/stored-attachment-preview";
 import { DeliveryComplete } from "@/components/orders/tracking/delivery-complete";
 import type { Metadata } from "next";
@@ -36,7 +36,10 @@ export default async function TrackingPage({ params }: { params: Promise<{ track
   const publicLink = customerTrackingUrl(tracking_token);
   if ((await headers()).get("sec-fetch-dest") === "document" && new URL(publicLink).origin !== getPublicOrigin()) redirect(publicLink);
   const { order, items, activity } = tracking;
-  const [banks, saleDocuments] = await Promise.all([getOrderBankAccounts(order.paymentAccounts), customerSaleDocuments(order.id)]);
+  const [banks, sale] = await Promise.all([
+    order.isComplimentary ? Promise.resolve(null) : getOrderBankAccounts(order.paymentAccounts),
+    customerSaleIssuances(order.id),
+  ]);
   const closed = ["ENTREGADO", "CANCELADO"].includes(order.orderStatus);
   const applicable = (["universidad", "instituto"] as const).filter((imprint) => (imprint === "universidad" ? order.paymentStatusUniversidad : order.paymentStatusInstituto) !== "NO_APLICA");
   const events = activity.filter((event, index) => index === 0 || event.detail !== activity[index - 1].detail);
@@ -47,15 +50,15 @@ export default async function TrackingPage({ params }: { params: Promise<{ track
         <div className="min-w-0 flex-1 basis-56">
           <h3 id="payments-title" className="text-base font-semibold tracking-tight">Pagos y comprobantes</h3>
           <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-            {order.orderStatus !== "PENDIENTE_PAGO" ? "Consulta el estado de tus pagos." : order.orderType === "mixto" ? "Realiza un depósito por sello y adjunta cada comprobante en su sección." : "Deposita en una de las cuentas indicadas y adjunta el comprobante."}
+            {order.isComplimentary ? "Este pedido es sin costo. Aquí puedes consultar el comprobante cuando esté disponible." : order.orderStatus !== "PENDIENTE_PAGO" ? "Consulta el estado de tus pagos." : order.orderType === "mixto" ? "Realiza un depósito por sello y adjunta cada comprobante en su sección." : "Deposita en una de las cuentas indicadas y adjunta el comprobante."}
           </p>
         </div>
-        <Link href={`/seguimiento/${tracking_token}/guia`} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm border border-border bg-white px-3 text-xs font-medium text-primary hover:bg-secondary/45">
+        {!order.isComplimentary ? <Link href={`/seguimiento/${tracking_token}/guia`} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm border border-border bg-white px-3 text-xs font-medium text-primary hover:bg-secondary/45">
           <FileDown className="size-4" aria-hidden="true" />Guía de pago
-        </Link>
+        </Link> : null}
       </div>
 
-      {applicable.map((imprint) => {
+      {!order.isComplimentary ? applicable.map((imprint) => {
         const accounts = banks?.[imprint];
         const sameHolder = accounts?.length ? accounts.every((bank) => bank.holder === accounts[0].holder) : false;
         const payment = imprint === "universidad" ? order.paymentStatusUniversidad : order.paymentStatusInstituto;
@@ -123,29 +126,48 @@ export default async function TrackingPage({ params }: { params: Promise<{ track
             </div>
           </section>
         );
-      })}
+      }) : null}
 
-      {saleDocuments.length ? (
+      {sale.numbers.length || sale.files.length ? (
         <section aria-labelledby="sale-documents-title" className="rounded-sm border border-border">
           <header className="border-b border-border bg-muted/45 px-4 py-3">
             <h3 id="sale-documents-title" className="text-sm font-semibold">{order.billingRuc ? "Facturas de tu compra" : "Boletas de tu compra"}</h3>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">Descarga los documentos emitidos por cada sello.</p>
+            {sale.numbers.length ? (
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{order.orderStatus === "CANCELADO"
+                ? "Estos números se registraron antes de la cancelación."
+                : "Tesorería Recaudación te enviará el comprobante por correo en los próximos días."}</p>
+            ) : null}
           </header>
-          <ul className="divide-y divide-border">
-            {saleDocuments.map((file) => {
-              const url = `/seguimiento/${tracking_token}/documentos/${file.id}`;
-              const pdf = file.mimeType === "application/pdf";
-              return (
-                <li key={file.id} className="min-w-0 px-4 py-3">
-                  <a download href={url} className="flex min-h-11 flex-wrap items-center justify-between gap-2 text-xs font-medium text-primary hover:underline">
-                    <span className="flex min-w-0 flex-wrap items-center gap-2"><ImprintBadge imprint={file.imprint} /><span className="break-all">{file.name}</span></span>
-                    <span className="inline-flex shrink-0 items-center gap-1.5"><FileDown className="size-4" aria-hidden="true" />Descargar {pdf ? "PDF" : "XML"}</span>
-                  </a>
-                  {pdf ? <StoredAttachmentPreview name={file.name} url={url} /> : null}
-                </li>
-              );
-            })}
-          </ul>
+          {sale.numbers.length ? (
+            <dl className="divide-y divide-border">
+              {sale.numbers.map(({ imprint, number }) => (
+                <div key={imprint} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <dt><ImprintBadge imprint={imprint} /></dt>
+                  <dd className="min-w-0 break-all font-mono text-sm font-semibold" aria-label={`${order.billingRuc ? "Número de factura" : "Número de boleta"} ${number}`}>{number}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {sale.files.length ? (
+            <details className={`px-4 py-2 ${sale.numbers.length ? "border-t border-border" : ""}`} open={!sale.numbers.length}>
+              <summary className="text-xs font-medium text-muted-foreground">Documentos anteriores</summary>
+              <ul className="divide-y divide-border">
+                {sale.files.map((file) => {
+                  const url = `/seguimiento/${tracking_token}/documentos/${file.id}`;
+                  const pdf = file.mimeType === "application/pdf";
+                  return (
+                    <li key={file.id} className="min-w-0 py-2">
+                      <a download href={url} className="flex min-h-11 flex-wrap items-center justify-between gap-2 text-xs font-medium text-primary hover:underline">
+                        <span className="flex min-w-0 flex-wrap items-center gap-2"><ImprintBadge imprint={file.imprint} /><span className="break-all">{file.name}</span></span>
+                        <span className="inline-flex shrink-0 items-center gap-1.5"><FileDown className="size-4" aria-hidden="true" />Descargar {pdf ? "PDF" : "XML"}</span>
+                      </a>
+                      {pdf ? <StoredAttachmentPreview name={file.name} url={url} /> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ) : null}
         </section>
       ) : null}
     </section>
@@ -191,7 +213,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ track
       <div id="buyer-cancellation-confirmation" className="mt-3 empty:hidden" />
 
       <div className="mt-4 grid min-w-0 items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_16rem] min-[1120px]:grid-cols-[minmax(0,1fr)_17.5rem] min-[1120px]:gap-5 min-[1320px]:grid-cols-[minmax(0,1fr)_19rem] min-[1320px]:gap-6 sm:mt-5">
-        <CustomerProgress key={order.orderStatus} order={{ orderStatus: order.orderStatus, deliveryType: order.deliveryType, paymentStatusUniversidad: order.paymentStatusUniversidad, paymentStatusInstituto: order.paymentStatusInstituto }} panels={[paymentPanel, distributionPanel, deliveryPanel]} />
+        <CustomerProgress key={order.orderStatus} order={{ orderStatus: order.orderStatus, deliveryType: order.deliveryType, isComplimentary: order.isComplimentary, paymentStatusUniversidad: order.paymentStatusUniversidad, paymentStatusInstituto: order.paymentStatusInstituto }} panels={[paymentPanel, distributionPanel, deliveryPanel]} />
 
         <aside aria-label="Información del pedido" className="min-w-0 space-y-3">
           <section aria-labelledby="tracking-summary" className="rounded-sm border border-border">
@@ -217,7 +239,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ track
             </dl>
           </section>
 
-          {order.orderType === "mixto" ? (
+          {order.orderType === "mixto" && !order.isComplimentary ? (
             <section aria-labelledby="tracking-accounts" className="rounded-sm border border-primary/20 bg-secondary/35">
               <h2 id="tracking-accounts" className="border-b border-primary/15 px-4 py-3 text-sm font-semibold">Importes por sello</h2>
               <dl className="divide-y divide-primary/15 px-4">

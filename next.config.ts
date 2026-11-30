@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
       ] },
     ];
   },
-  outputFileTracingIncludes: { "/*": ["./src/resources/payment-guides/*.pdf", "./public/isotipo-blanco.png"] },
+  outputFileTracingIncludes: { "/*": ["./src/resources/payment-guides/*.pdf", "./public/isotipo.png"] },
 };
 
 export default nextConfig;

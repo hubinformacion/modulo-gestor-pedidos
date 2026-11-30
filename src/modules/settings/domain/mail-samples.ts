@@ -21,6 +21,7 @@ const mailSampleFields = z.strictObject({
   template: z.enum(Object.keys(mailSampleOptions) as [MailSampleKey, ...MailSampleKey[]]),
   variant: z.enum(["universidad", "instituto", "mixto"]),
   delivery: z.enum(["delivery", "recojo_campus"]),
+  complimentary: z.boolean().default(false),
   billing: z.enum(["boleta", "factura"]).default("boleta"),
 });
 

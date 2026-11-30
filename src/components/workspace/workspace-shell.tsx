@@ -137,7 +137,7 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
             {/* eslint-disable-next-line @next/next/no-img-element -- Reuse the application favicon as the workspace mark. */}
             <img src="/isotipo.svg" width={28} height={28} alt="" />
           </span>
-          <span className="workspace-expanded"><strong className="block font-semibold">{title}</strong><span className="block text-[11px] font-normal text-muted-foreground">Gestor de pedidos</span></span>
+          <span className="workspace-expanded font-semibold">{title}</span>
         </Link>
         <nav aria-label="Menú principal" className="workspace-nav">
           <ul className="workspace-nav-groups">
@@ -179,7 +179,7 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
             <div className="workspace-expanded min-w-0">
               <p className="workspace-profile-name">{profile.name.trim() || profile.email}</p>
               <p className="workspace-profile-email" title={profile.email}>{profile.email}</p>
-              {profile.master ? <p className="workspace-account-role">Cuenta maestra · Solo consulta de pedidos</p> : null}
+              {profile.master ? <p className="workspace-account-role">Cuenta maestra</p> : null}
             </div>
           </div>
           <LogoutButton compact={compact} />
@@ -219,7 +219,7 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
             <ChevronRight aria-hidden="true" />
             {inSettings ? <><span>Configuración</span><ChevronRight aria-hidden="true" /></> : null}
             {detail ? <Link href={current.href}>{current.label}</Link> : <span aria-current="page">{current.label}</span>}
-            {detail ? <><ChevronRight aria-hidden="true" /><span aria-current="page">Detalle</span></> : null}
+            {detail ? <><ChevronRight aria-hidden="true" /><span aria-current="page">{pathname === "/admin/pedidos/nuevo" ? "Nuevo pedido" : "Detalle"}</span></> : null}
           </nav>
           <Link href={guideLink.href} prefetch={false} className="workspace-icon-button workspace-topbar-help" aria-label={guideLink.label} aria-current={pathname === guideLink.href ? "page" : undefined}>
             <BookOpen aria-hidden="true" /><span>{guideLink.label}</span>

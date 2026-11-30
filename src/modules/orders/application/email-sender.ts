@@ -45,7 +45,7 @@ export async function sendOrderConfirmationEmail(tracking: Tracking) {
     return sendOrderMessage({ tracking, logoCid, ...content });
   }
   const content = buildOrderConfirmationContent(tracking, customerTrackingUrl(tracking.order.trackingToken), logoCid);
-  return sendOrderMessage({ tracking, logoCid, ...content, attachment: await readOrderPaymentGuide(tracking.order) });
+  return sendOrderMessage({ tracking, logoCid, ...content, attachment: tracking.order.isComplimentary ? undefined : await readOrderPaymentGuide(tracking.order) });
 }
 export async function sendOrderUpdateEmail(tracking: Tracking, notification: OrderNotice, attachments?: MailAttachment[]) {
   const logoCid = `brand-${notification.id}@${new URL(getPublicOrigin()).hostname}`;

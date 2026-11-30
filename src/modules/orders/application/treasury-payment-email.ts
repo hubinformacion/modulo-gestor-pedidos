@@ -1,3 +1,4 @@
+import type { MailAttachment } from "@/integrations/email/types";
 import { sendStandaloneMail } from "@/integrations/email/send";
 import { readSmallDriveFile } from "@/integrations/google/drive";
 import {
@@ -18,18 +19,24 @@ export async function deliverTreasuryPaymentNotice(id: string) {
     if (!record?.notice.recipient) return false;
     const { notice, order, receipt, items } = record;
     const recipient = record.notice.recipient;
-    if (!receipt.hash || !receipt.size || !items.length) throw new Error("TREASURY_NOTICE_DATA_INVALID");
-    const content = await readSmallDriveFile(receipt.driveFileId, maxReceiptBytes);
-    const mimeType = receiptMimeType(content);
-    if (!mimeType || mimeType !== receipt.mimeType || content.length !== receipt.size
-      || createHash("sha256").update(content).digest("hex") !== receipt.hash) {
-      throw new Error("TREASURY_VOUCHER_INVALID");
+    if (!items.length || (order.isComplimentary && notice.receiptId)) throw new Error("TREASURY_NOTICE_DATA_INVALID");
+    const attachments: MailAttachment[] = [];
+    if (!order.isComplimentary) {
+      if (!receipt?.hash || !receipt.size) throw new Error("TREASURY_NOTICE_DATA_INVALID");
+      const content = await readSmallDriveFile(receipt.driveFileId, maxReceiptBytes);
+      const mimeType = receiptMimeType(content);
+      if (!mimeType || mimeType !== receipt.mimeType || content.length !== receipt.size
+        || createHash("sha256").update(content).digest("hex") !== receipt.hash) {
+        throw new Error("TREASURY_VOUCHER_INVALID");
+      }
+      attachments.push({ filename: receipt.fileName.toWellFormed(), mimeType, content });
     }
 
     const universidad = notice.imprint === "universidad";
     const logoCid = `treasury-payment-${id}@fondoeditorial.continental.edu.pe`;
     const mail = buildTreasuryPaymentMail({
-      ...order, logoCid, items, imprint: notice.imprint,
+      ...order, logoCid, items,
+      deliveryAddress: [order.deliveryAddress, order.deliveryDistrict, order.deliveryProvince, order.deliveryDepartment].filter(Boolean).join(", "),
       subtotal: universidad ? order.subtotalUniversidad : order.subtotalInstituto,
       shipping: universidad ? order.shippingUniversidad : order.shippingInstituto,
       total: universidad ? order.totalUniversidad : order.totalInstituto,
@@ -38,7 +45,7 @@ export async function deliverTreasuryPaymentNotice(id: string) {
     if (!claimed) return false;
     const sent = await sendStandaloneMail({
       ...mail, logoCid, to: [recipient],
-      attachments: [{ filename: receipt.fileName.toWellFormed(), mimeType, content }],
+      attachments,
     }, "gmail");
     accepted = true;
     if (!sent.id || !sent.threadId) throw new Error("TREASURY_GMAIL_ACK_UNAVAILABLE");

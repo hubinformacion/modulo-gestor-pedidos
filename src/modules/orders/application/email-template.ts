@@ -5,7 +5,7 @@ import { formatOrderNumber } from "@/modules/orders/domain/number";
 import { imprintNames } from "@/modules/orders/domain/types";
 
 type Tracked = NonNullable<Awaited<ReturnType<typeof getTrackedOrder>>>;
-export type EmailOrder = { order: Pick<Tracked["order"], "orderNumber" | "createdAt" | "customerName" | "orderType" | "paymentStatusUniversidad" | "paymentStatusInstituto" | "totalUniversidad" | "totalInstituto" | "shippingCost" | "deliveryType" | "courier" | "deliveryZone" | "deliveryAddress" | "deliveryLibraryLocation" | "deliveryPickupHours" | "pickupContactName" | "deliveryMapUrl"> };
+export type EmailOrder = { order: Pick<Tracked["order"], "orderNumber" | "createdAt" | "customerName" | "orderType" | "paymentStatusUniversidad" | "paymentStatusInstituto" | "totalUniversidad" | "totalInstituto" | "shippingCost" | "deliveryType" | "courier" | "deliveryZone" | "deliveryAddress" | "deliveryLibraryLocation" | "deliveryPickupHours" | "pickupContactName" | "deliveryMapUrl"> & { isComplimentary?: boolean; billingRuc?: string | null } };
 export const emailSubject = (number: string) => `Pedido #${formatOrderNumber(number)} · Pedido registrado`;
 const dateFormat = new Intl.DateTimeFormat("es-PE", { dateStyle: "long", timeZone: "America/Lima" });
 
@@ -28,13 +28,13 @@ export function renderOrderEmail(tracking: EmailOrder, { intro, link, logoCid }:
     ...(mixed ? amounts : []),
   ];
   const shipping = toCents(order.shippingCost);
-  const depositNote = mixed ? ` Realiza dos depósitos independientes, uno por cada sello.${shipping > 0 ? ` El flete de ${formatMoney(shipping)} está incluido en Universidad Continental.` : ""}` : "";
+  const depositNote = mixed && !order.isComplimentary ? ` Realiza dos depósitos independientes, uno por cada sello.${shipping > 0 ? ` El flete de ${formatMoney(shipping)} está incluido en Universidad Continental.` : ""}` : "";
   return emailShell({
     title: "Tu pedido ha sido registrado",
     logoCid,
     content: `<p style="margin:0 0 24px;color:#3f3f46">Hola, <strong>${escapeHtml(order.customerName)}</strong>. ${escapeHtml(intro)}</p>
-    ${emailDetails([orderCodeDetail(order.orderNumber), ["Fecha de emisión", formatEmailDate(order.createdAt)], ...totals, ["Estado actual", "Pendiente de pago", "status"]])}
-    ${emailAction(link, "Ver pedido y adjuntar comprobante")}
-    ${emailNote(`La guía de pago está adjunta en PDF.${depositNote} En el seguimiento puedes consultar las cuentas y adjuntar tus comprobantes.`)}`,
+    ${emailDetails([orderCodeDetail(order.orderNumber), ["Fecha de emisión", formatEmailDate(order.createdAt)], ...totals])}
+    ${emailAction(link, order.isComplimentary ? "Ver seguimiento" : "Ver pedido y adjuntar comprobante")}
+    ${order.isComplimentary ? "" : emailNote(`La guía de pago está adjunta en PDF.${depositNote} En el seguimiento puedes consultar las cuentas y adjuntar tus comprobantes.`)}`,
   });
 }

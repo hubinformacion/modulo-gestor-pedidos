@@ -44,6 +44,7 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
       variant: data.get("variant") ?? "universidad",
       delivery: data.get("delivery") ?? "delivery",
       billing: data.get("billing") ?? "boleta",
+      complimentary: data.has("complimentary"),
     };
     const parsed = next === "preview"
       ? mailSampleSelectionSchema.safeParse(selection)
@@ -91,7 +92,7 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
             </SelectField>
             <div className="space-y-1">
               <p className="text-xs font-semibold text-primary">{template.stage}</p>
-              {treasury ? <p className="text-xs leading-5 text-muted-foreground">Se envía un correo por sello tras verificar su pago. Tesorería responde por correo con el PDF y el XML.</p> : null}
+              {treasury ? <p className="text-xs leading-5 text-muted-foreground">Fondo Editorial solicita el número a Tesorería tras verificar el pago o registrar un pedido gratuito.</p> : null}
             </div>
             {hasImprint ? (
               <SelectField key={treasury ? "treasury" : "order"} id="mail-sample-variant" name="variant" label="Sello" defaultValue="universidad" onValueChange={clearPreview}>
@@ -104,6 +105,12 @@ export function MailTemplateGallery({ endpointConfigured, activeProvider }: { en
               <SelectField id="mail-sample-delivery" name="delivery" label="Entrega" defaultValue="delivery" onValueChange={clearPreview}>
                 <option value="delivery">Envío a domicilio</option><option value="recojo_campus">Recojo en campus</option>
               </SelectField>
+            ) : null}
+            {treasury || template.key === "PEDIDO_RECIBIDO" ? (
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input name="complimentary" type="checkbox" onChange={clearPreview} className="size-4 shrink-0 accent-primary" />
+                Distribución gratuita
+              </label>
             ) : null}
             {hasBilling ? (
               <SelectField id="mail-sample-billing" name="billing" label="Documento de venta" defaultValue="boleta" onValueChange={clearPreview}>

@@ -7,7 +7,6 @@ import { scrollWizardTo } from "@/components/orders/purchase/scroll";
 import { orderProgress, type ProgressOrder } from "@/modules/orders/domain/progress";
 import { cn } from "@/shared/utils/cn";
 
-const steps = ["Pago", "Distribución", "Entrega"];
 const wideView = "(min-width: 1120px)";
 
 function subscribeToWidth(onChange: () => void) {
@@ -19,6 +18,7 @@ function subscribeToWidth(onChange: () => void) {
 export function CustomerProgress({ order, panels }: { order: ProgressOrder; panels: ReactNode[] }) {
   const root = useRef<HTMLElement>(null);
   const progress = orderProgress(order);
+  const steps = [order.isComplimentary ? "Comprobantes" : "Pago", "Distribución", "Entrega"];
   const [selected, setSelected] = useState(Math.max(0, progress.index));
   const wide = useSyncExternalStore(subscribeToWidth, () => window.matchMedia(wideView).matches, () => false);
   const delivered = order.orderStatus === "ENTREGADO";

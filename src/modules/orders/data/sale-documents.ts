@@ -3,6 +3,7 @@ import { authorizedEmails, orders, orderSaleIssuances, saleDocumentBatches, sale
 import type { AuthorizedActor } from "@/modules/access/domain/policy";
 import { MASTER_EMAIL } from "@/modules/access/domain/policy";
 import { OperationError } from "@/modules/orders/domain/operation-error";
+import type { Imprint } from "@/modules/orders/domain/types";
 import { canManageSaleDocuments } from "@/modules/orders/domain/sale-documents";
 import { and, asc, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import "server-only";
@@ -32,25 +33,31 @@ export async function lockSaleIssuance(tx: Transaction, actor: AuthorizedActor, 
   if (!reference) throw new OperationError("No se encontró la emisión.");
   // Serialize seals of a mixed order so the final confirmation creates one batch.
   const [record] = await tx.select({ order: orders, assigneeActive: activeAssignee }).from(orders).where(eq(orders.id, reference.orderId)).for("update");
-  if (!record || !canManageSaleDocuments(actor, record.order, record.assigneeActive)) throw new OperationError("El gestor responsable del pedido registra sus documentos de venta.");
+  if (!record || !canManageSaleDocuments(actor, record.order, record.assigneeActive)) throw new OperationError("El gestor responsable del pedido registra el número del comprobante.");
   const [issuance] = await tx.select().from(orderSaleIssuances).where(eq(orderSaleIssuances.id, id)).for("update");
   if (!issuance) throw new OperationError("No se encontró la emisión.");
   const payment = issuance.publisherImprint === "universidad" ? record.order.paymentStatusUniversidad : record.order.paymentStatusInstituto;
-  if (payment !== "VERIFICADO" || issuance.status === "ANULADA") throw new OperationError("La emisión requiere un pago verificado y un pedido vigente.");
+  if (payment !== "VERIFICADO" || issuance.status === "ANULADA") throw new OperationError("El registro requiere un pago verificado o un pedido sin costo vigente.");
   return { order: record.order, issuance };
 }
 
 export async function adminSaleDocuments(orderId: string, actor: AuthorizedActor) {
   return withReadDatabase(async (db) => {
-    const [[record], issuances, documents, batches] = await Promise.all([
+    const [[record], issuances] = await Promise.all([
       db.select({ assignedTo: orders.assignedTo, orderStatus: orders.orderStatus, assigneeActive: activeAssignee }).from(orders).where(eq(orders.id, orderId)),
       db.select().from(orderSaleIssuances).where(eq(orderSaleIssuances.orderId, orderId)).orderBy(asc(orderSaleIssuances.publisherImprint)),
+    ]);
+    const canEdit = Boolean(record && canManageSaleDocuments(actor, record, record.assigneeActive));
+    if (!issuances.some((row) => row.finalizedDocumentId || row.finalizedXmlDocumentId || row.draftDocumentId || row.draftXmlDocumentId)) {
+      return { canEdit, issuances, documents: [], confirmedIds: [] };
+    }
+    const [documents, batches] = await Promise.all([
       db.select({ document: saleDocuments }).from(saleDocuments).innerJoin(orderSaleIssuances, eq(saleDocuments.issuanceId, orderSaleIssuances.id))
         .where(and(eq(orderSaleIssuances.orderId, orderId), isNotNull(saleDocuments.uploadedAt))).orderBy(desc(saleDocuments.createdAt)),
       db.select({ ids: saleDocumentBatches.documentIds }).from(saleDocumentBatches).where(eq(saleDocumentBatches.orderId, orderId)),
     ]);
     return {
-      canEdit: Boolean(record && canManageSaleDocuments(actor, record, record.assigneeActive)),
+      canEdit,
       issuances,
       documents: documents.map(({ document }) => document),
       confirmedIds: batches.flatMap(({ ids }) => ids),
@@ -58,15 +65,19 @@ export async function adminSaleDocuments(orderId: string, actor: AuthorizedActor
   });
 }
 
-export async function customerSaleDocuments(orderId: string) {
-  return withReadDatabase((db) => db.select({
-    id: saleDocuments.id,
-    name: saleDocuments.fileName,
-    mimeType: saleDocuments.mimeType,
+export async function customerSaleIssuances(orderId: string) {
+  const rows = await withReadDatabase((db) => db.select({
     imprint: orderSaleIssuances.publisherImprint,
-    finalizedAt: orderSaleIssuances.finalizedAt,
-  }).from(orderSaleIssuances).innerJoin(saleDocuments, issuedFile).where(eq(orderSaleIssuances.orderId, orderId))
+    number: orderSaleIssuances.documentNumber,
+    file: { id: saleDocuments.id, name: saleDocuments.fileName, mimeType: saleDocuments.mimeType },
+  }).from(orderSaleIssuances).leftJoin(saleDocuments, issuedFile).where(eq(orderSaleIssuances.orderId, orderId))
     .orderBy(asc(orderSaleIssuances.publisherImprint), asc(saleDocuments.mimeType)));
+  const numbers = new Map<Imprint, string>();
+  const files = rows.flatMap(({ imprint, number, file }) => {
+    if (number) numbers.set(imprint, number);
+    return file ? [{ ...file, imprint }] : [];
+  });
+  return { numbers: [...numbers].map(([imprint, number]) => ({ imprint, number })), files };
 }
 
 export async function customerSaleDocumentFile(token: string, documentId: string) {

@@ -80,6 +80,7 @@ export const orders = pgTable("orders", {
   orderNumber: text("order_number").notNull().unique(),
   requestId: uuid("request_id").unique(),
   draftHash: text("draft_hash"),
+  isComplimentary: boolean("is_complimentary").default(false).notNull(),
   consentAcceptedAt: timestamp("consent_accepted_at", { withTimezone: true }),
   consentVersion: text("consent_version"),
   paymentAccounts: jsonb("payment_accounts"),
@@ -172,6 +173,13 @@ export const orders = pgTable("orders", {
     ))
   )`),
   check("orders_nonnegative_amounts", sql`${table.subtotalUniversidad} >= 0 AND ${table.subtotalInstituto} >= 0 AND ${table.shippingCost} >= 0 AND ${table.shippingUniversidad} >= 0 AND ${table.shippingInstituto} >= 0 AND ${table.totalUniversidad} >= 0 AND ${table.totalInstituto} >= 0 AND ${table.total} >= 0`),
+  check("orders_complimentary_fields", sql`NOT ${table.isComplimentary} OR (
+    ${table.total} = 0 AND ${table.discountTotal} = 0 AND ${table.couponId} IS NULL
+    AND ${table.paymentAccounts} IS NULL AND ${table.paymentGuideHash} IS NULL
+    AND ${table.orderStatus} <> 'PENDIENTE_PAGO'
+    AND ${table.paymentStatusUniversidad} IN ('VERIFICADO', 'NO_APLICA')
+    AND ${table.paymentStatusInstituto} IN ('VERIFICADO', 'NO_APLICA')
+  )`),
   check("orders_totals_consistent", sql`${table.shippingCost} = ${table.shippingUniversidad} + ${table.shippingInstituto} AND ${table.totalUniversidad} = ${table.subtotalUniversidad} + ${table.shippingUniversidad} AND ${table.totalInstituto} = ${table.subtotalInstituto} + ${table.shippingInstituto} AND ${table.total} = ${table.totalUniversidad} + ${table.totalInstituto}`),
   check("orders_imprint_amounts", sql`(
     (${table.orderType} = 'solo_universidad' AND ${table.subtotalInstituto} = 0 AND ${table.shippingInstituto} = 0)
@@ -351,7 +359,7 @@ export const pickupEvidence = pgTable("pickup_evidence", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("pickup_evidence_order_idx").on(table.orderId), check("pickup_evidence_size", sql`${table.size} > 0 AND ${table.size} <= 3145728`), check("pickup_evidence_image_type", sql`${table.mimeType} IN ('image/jpeg','image/png')`)]);
 
-// One editorial issuance per paid imprint, independent of delivery.
+// One editorial issuance per eligible imprint, independent of delivery.
 export const orderSaleIssuances = pgTable("order_sale_issuances", {
   id: uuid("id").defaultRandom().primaryKey(),
   orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "restrict" }),
@@ -362,6 +370,7 @@ export const orderSaleIssuances = pgTable("order_sale_issuances", {
   finalizedDocumentId: uuid("finalized_document_id").references((): AnyPgColumn => saleDocuments.id, { onDelete: "restrict" }),
   draftXmlDocumentId: uuid("draft_xml_document_id").references((): AnyPgColumn => saleDocuments.id, { onDelete: "restrict" }),
   finalizedXmlDocumentId: uuid("finalized_xml_document_id").references((): AnyPgColumn => saleDocuments.id, { onDelete: "restrict" }),
+  documentNumber: text("document_number"),
   returnReason: text("return_reason"),
   finalizedBy: text("finalized_by"),
   finalizedAt: timestamp("finalized_at", { withTimezone: true }),
@@ -369,7 +378,8 @@ export const orderSaleIssuances = pgTable("order_sale_issuances", {
 }, (table) => [
   uniqueIndex("order_sale_issuances_order_imprint_unique").on(table.orderId, table.publisherImprint),
   check("order_sale_issuances_state", sql`${table.status} IN ('PENDIENTE','FINALIZADA','DEVUELTA','ANULADA') AND ${table.cycle} > 0`),
-  check("order_sale_issuances_finalized", sql`${table.status} <> 'FINALIZADA' OR (${table.finalizedDocumentId} IS NOT NULL AND ${table.finalizedAt} IS NOT NULL AND ${table.finalizedBy} IS NOT NULL)`),
+  check("order_sale_issuances_document_number", sql`${table.documentNumber} IS NULL OR (${table.documentNumber} ~ '^[A-Z0-9][A-Z0-9/-]{0,39}$' AND ${table.documentNumber} ~ '[0-9]')`),
+  check("order_sale_issuances_finalized", sql`${table.status} <> 'FINALIZADA' OR ((${table.documentNumber} IS NOT NULL OR ${table.finalizedDocumentId} IS NOT NULL) AND ${table.finalizedAt} IS NOT NULL AND ${table.finalizedBy} IS NOT NULL)`),
 ]);
 export const saleDocuments = pgTable("sale_documents", {
   id: uuid("id").primaryKey(),
@@ -453,7 +463,7 @@ export const treasuryPaymentNotices = pgTable("treasury_payment_notices", {
   id: uuid("id").defaultRandom().primaryKey(),
   orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "restrict" }),
   publisherImprint: publisherImprint("publisher_imprint").notNull(),
-  receiptId: uuid("receipt_id").notNull().references(() => paymentReceipts.id, { onDelete: "restrict" }),
+  receiptId: uuid("receipt_id").references(() => paymentReceipts.id, { onDelete: "restrict" }),
   recipient: text("recipient"),
   status: text("status").$type<"NO_ENVIADO" | "ENVIANDO" | "ENVIADO" | "ERROR" | "INCIERTO" | "OMITIDO">().default("NO_ENVIADO").notNull(),
   gmailMessageId: text("gmail_message_id"),

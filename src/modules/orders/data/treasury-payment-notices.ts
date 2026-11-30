@@ -7,7 +7,7 @@ import "server-only";
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type NoticeStatus = typeof treasuryPaymentNotices.$inferSelect.status;
 
-export async function createTreasuryPaymentNotice(tx: Transaction, orderId: string, imprint: Imprint, receiptId: string, buyerEmail: string) {
+export async function createTreasuryPaymentNotice(tx: Transaction, orderId: string, imprint: Imprint, receiptId: string | null, buyerEmail: string) {
   const [mailbox] = await tx.select({ email: treasuryMailboxes.email }).from(treasuryMailboxes)
     .where(eq(treasuryMailboxes.publisherImprint, imprint));
   const recipient = mailbox?.email && mailbox.email !== buyerEmail ? mailbox.email : null;
@@ -32,10 +32,14 @@ export async function readTreasuryPaymentNotice(id: string) {
       notice: {
         orderId: treasuryPaymentNotices.orderId, imprint: treasuryPaymentNotices.publisherImprint,
         recipient: treasuryPaymentNotices.recipient, status: treasuryPaymentNotices.status,
+        receiptId: treasuryPaymentNotices.receiptId,
       },
       order: {
-        orderNumber: orders.orderNumber,
+        orderNumber: orders.orderNumber, isComplimentary: orders.isComplimentary,
+        deliveryType: orders.deliveryType, deliveryAddress: orders.deliveryAddress,
+        deliveryDistrict: orders.deliveryDistrict, deliveryProvince: orders.deliveryProvince, deliveryDepartment: orders.deliveryDepartment,
         customerName: orders.customerName, customerDocument: orders.customerDocument,
+        customerEmail: orders.customerEmail, customerPhone: orders.customerPhone,
         billingRuc: orders.billingRuc, billingBusinessName: orders.billingBusinessName, billingAddress: orders.billingAddress,
         subtotalUniversidad: orders.subtotalUniversidad, subtotalInstituto: orders.subtotalInstituto,
         shippingUniversidad: orders.shippingUniversidad, shippingInstituto: orders.shippingInstituto,
@@ -47,7 +51,7 @@ export async function readTreasuryPaymentNotice(id: string) {
       },
     }).from(treasuryPaymentNotices)
       .innerJoin(orders, eq(orders.id, treasuryPaymentNotices.orderId))
-      .innerJoin(paymentReceipts, and(
+      .leftJoin(paymentReceipts, and(
         eq(paymentReceipts.id, treasuryPaymentNotices.receiptId),
         eq(paymentReceipts.orderId, treasuryPaymentNotices.orderId),
         eq(paymentReceipts.publisherImprint, treasuryPaymentNotices.publisherImprint),
@@ -61,7 +65,11 @@ export async function readTreasuryPaymentNotice(id: string) {
     }).from(orderItems).innerJoin(books, eq(books.id, orderItems.bookId))
       .where(and(eq(orderItems.orderId, record.notice.orderId), eq(orderItems.publisherImprint, record.notice.imprint)))
       .orderBy(asc(orderItems.id));
-    return { ...record, items };
+    const { receipt } = record;
+    const attachment = receipt?.driveFileId && receipt.fileName
+      ? { ...receipt, driveFileId: receipt.driveFileId, fileName: receipt.fileName }
+      : null;
+    return { ...record, receipt: attachment, items };
   });
 }
 

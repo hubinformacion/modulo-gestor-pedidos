@@ -1,9 +1,9 @@
 import { ArrowUpRight, MapPin, PackageCheck, Truck } from "lucide-react";
 import { courierEstimate } from "@/modules/orders/domain/courier";
-import { pickupEntryInstructions } from "@/modules/orders/domain/pickup";
+import { complimentaryPickupEntryInstructions, pickupEntryInstructions } from "@/modules/orders/domain/pickup";
 import type { orders } from "@/db/schema";
 
-type DeliveryOrder = Pick<typeof orders.$inferSelect, "orderStatus" | "deliveryType" | "deliveryZone" | "deliveryAddress" | "deliveryLibraryLocation" | "deliveryPickupHours" | "pickupContactName" | "deliveryMapUrl" | "deliveryDistrict" | "deliveryProvince" | "deliveryDepartment" | "deliveryReference" | "deliveryRecipient" | "deliveryRecipientPhone" | "courier" | "shippingTrackingCode" | "shippingTrackingUrl" | "dispatchedAt" | "deliveredAt">;
+type DeliveryOrder = Pick<typeof orders.$inferSelect, "orderStatus" | "isComplimentary" | "deliveryType" | "deliveryZone" | "deliveryAddress" | "deliveryLibraryLocation" | "deliveryPickupHours" | "pickupContactName" | "deliveryMapUrl" | "deliveryDistrict" | "deliveryProvince" | "deliveryDepartment" | "deliveryReference" | "deliveryRecipient" | "deliveryRecipientPhone" | "courier" | "shippingTrackingCode" | "shippingTrackingUrl" | "dispatchedAt" | "deliveredAt">;
 const dateFormat = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
 
 export function DeliveryCard({ order }: { order: DeliveryOrder }) {
@@ -27,7 +27,7 @@ export function DeliveryCard({ order }: { order: DeliveryOrder }) {
         {order.deliveryReference ? <p className="mt-2 text-xs leading-6 text-muted-foreground">Referencia: {order.deliveryReference}</p> : null}
       </div>
       <div><p className="text-xs font-semibold text-muted-foreground">{pickup ? "Persona que recoge" : "Persona que recibe"}</p><p className="mt-2 text-sm font-medium">{order.deliveryRecipient}</p>{order.deliveryRecipientPhone ? <p className="mt-2 text-xs text-muted-foreground">{order.deliveryRecipientPhone}</p> : null}
-        {pickup && !delivered && order.orderStatus !== "CANCELADO" ? <p className="mt-3 text-xs leading-6 text-muted-foreground">{pickupEntryInstructions}</p> : null}
+        {pickup && !delivered && order.orderStatus !== "CANCELADO" ? <p className="mt-3 text-xs leading-6 text-muted-foreground">{order.isComplimentary ? complimentaryPickupEntryInstructions : pickupEntryInstructions}</p> : null}
       </div>
     </div>
     {!pickup && !delivered && order.orderStatus !== "CANCELADO" ? <p className="border-t border-border bg-muted/45 px-4 py-3 text-xs leading-6 text-muted-foreground">{courierEstimate(order.deliveryZone)}</p> : null}

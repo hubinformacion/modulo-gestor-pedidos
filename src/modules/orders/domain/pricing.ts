@@ -3,6 +3,12 @@ import { toCents } from "@/modules/orders/domain/money";
 import type { CartSelection, CatalogBook, CouponOffer, CustomerKind, DeliveryDraft, Imprint } from "@/modules/orders/domain/types";
 import type { DeliveryRates } from "@/modules/settings/domain/delivery-rates";
 
+export const complimentaryDeliveryRates: DeliveryRates = { lima_callao: 0, provincia: 0 };
+
+export function asComplimentaryBook<T extends CatalogBook>(book: T) {
+  return { ...book, standardPrice: "0.00", communityPrice: "0.00", promotions: undefined };
+}
+
 export function bookPrice(book: CatalogBook, customer: CustomerKind, at = Date.now()) {
   const baseUnitPrice = toCents(customer === "comunidad_continental" ? book.communityPrice : book.standardPrice);
   const offer = book.promotions?.filter((rule) => Date.parse(rule.startsAt) <= at && Date.parse(rule.endsAt) > at)

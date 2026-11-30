@@ -14,7 +14,6 @@ export function buildPickupSupportContent(order: PickupMailOrder, items: {quanti
     ["Biblioteca", order.deliveryAddress],
     ["Ubicación", order.deliveryLibraryLocation ?? ""],
     ["Horario", order.deliveryPickupHours ?? ""],
-    ["Estado actual", "Listo para recoger", "status"],
   ];
   const title = "Apoyo para entrega en biblioteca";
   const body = `Hola, ${contactName}. Las publicaciones de este pedido están listas para recoger. Agradecemos su apoyo para entregarlas a la persona indicada.`;

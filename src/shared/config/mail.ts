@@ -10,5 +10,5 @@ export function getMailProvider(): MailProvider {
 }
 
 export function getMailLogoUrl(): string {
-  return new URL("/isotipo-blanco.png", getPublicOrigin()).toString();
+  return new URL("/isotipo.png", getPublicOrigin()).toString();
 }

@@ -1,110 +1,78 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import dynamic from "next/dynamic";
-import { finalizeSaleAction, reviseSaleAction } from "@/app/admin/sale-document-actions";
+import { registerSaleNumberAction } from "@/app/admin/sale-document-actions";
 import { notifyAction } from "@/components/feedback/notify-action";
-import type { DraftSaleFile } from "@/components/orders/sale-document-pond";
 import { Button } from "@/components/ui/button";
-import { finalizeSaleSchema, reviseSaleSchema } from "@/modules/orders/domain/sale-documents";
+import { Field } from "@/components/ui/form-fields";
+import { registerSaleNumberSchema } from "@/modules/orders/domain/sale-documents";
 
-const DocumentPond = dynamic(() => import("@/components/orders/sale-document-pond"), {
-  ssr: false,
-  loading: () => <p className="text-xs text-muted-foreground">Cargando área de archivos…</p>,
-});
-
-export function SaleDocumentControls({ id, orderId, cycle, initialVersion, initialDocument, initialXml }: {
+export function SaleNumberControls({ id, version, current, invoice }: {
   id: string;
-  orderId: string;
-  cycle: number;
-  initialVersion: string;
-  initialDocument: DraftSaleFile | null;
-  initialXml: DraftSaleFile | null;
+  version: string;
+  current: string | null;
+  invoice: boolean;
 }) {
-  const [pdf, setPdf] = useState(initialDocument);
-  const [xml, setXml] = useState(initialXml);
-  const [version, setVersion] = useState(initialVersion);
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const [xmlBusy, setXmlBusy] = useState(false);
-  const [pdfError, setPdfError] = useState("");
-  const [xmlError, setXmlError] = useState("");
-  const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
-  const busy = pdfBusy || xmlBusy || pending;
-  const advanceVersion = (value: string) => setVersion((previous) => value > previous ? value : previous);
-
-  function confirm() {
-    const parsed = finalizeSaleSchema.safeParse({ id, version, documentId: pdf?.id, xmlDocumentId: xml?.id });
-    if (!parsed.success) { setError("Adjunta el PDF y el XML antes de confirmar."); return; }
-
-    startTransition(async () => {
-      try {
-        const result = await notifyAction(() => finalizeSaleAction(parsed.data), {
-          loading: { title: "Confirmando documentos", description: "Guardamos el PDF y el XML de la emisión." },
-          success: { title: "Documentos confirmados", description: "Los archivos están disponibles en Seguimiento." },
-          error: { title: "No se pudo confirmar", description: "Actualiza el pedido y vuelve a intentarlo." },
-        });
-        setError(result.success ? "" : result.message);
-      } catch { setError("No se pudo confirmar. Actualiza el pedido y reintenta."); }
-    });
-  }
-
-  return <div className="mt-4 space-y-4" data-sale-upload-busy={busy ? "true" : undefined} data-order-editing={busy ? "true" : undefined}>
-    <p className="text-xs leading-5 text-muted-foreground">Adjunta el PDF y el XML recibidos por correo. Cada archivo puede pesar hasta 3 MB.</p>
-    <div className="grid gap-4 lg:grid-cols-2">
-      <section aria-label="PDF de la emisión" className="min-w-0">
-        <p className="mb-2 text-xs font-semibold">PDF</p>
-        <DocumentPond id={id} orderId={orderId} cycle={cycle} format="pdf" disabled={pending} locked={xmlBusy} initialDocument={initialDocument} onBusy={setPdfBusy} onError={setPdfError}
-          onRemoved={(value) => { setPdf(null); advanceVersion(value); }} onUploaded={(file) => { setPdf(file); advanceVersion(file.version); setError(""); }} />
-        {pdf ? <a href={pdf.url} target="_blank" rel="noopener noreferrer" className="ml-1 text-xs font-medium text-primary underline underline-offset-4">Abrir PDF en Drive</a> : null}
-        {pdfError ? <p role="alert" className="mt-2 text-xs text-destructive">{pdfError}</p> : null}
-      </section>
-      <section aria-label="XML de la emisión" className="min-w-0">
-        <p className="mb-2 text-xs font-semibold">XML</p>
-        <DocumentPond id={id} orderId={orderId} cycle={cycle} format="xml" disabled={pending} locked={pdfBusy} initialDocument={initialXml} onBusy={setXmlBusy} onError={setXmlError}
-          onRemoved={(value) => { setXml(null); advanceVersion(value); }} onUploaded={(file) => { setXml(file); advanceVersion(file.version); setError(""); }} />
-        {xml ? <a href={xml.url} target="_blank" rel="noopener noreferrer" className="ml-1 text-xs font-medium text-primary underline underline-offset-4">Revisar XML en Drive</a> : null}
-        {xmlError ? <p role="alert" className="mt-2 text-xs text-destructive">{xmlError}</p> : null}
-      </section>
-    </div>
-    <div>
-      <Button disabled={!pdf || !xml || busy || Boolean(pdfError || xmlError)} onClick={confirm}>{pending ? "Confirmando…" : "Confirmar documentos"}</Button>
-      {error ? <p role="alert" className="mt-2 text-xs leading-6 text-destructive">{error}</p> : null}
-    </div>
-  </div>;
-}
-
-export function ReviseSaleControls({ id, version }: { id: string; version: string }) {
-  const [open, setOpen] = useState(false);
+  const [number, setNumber] = useState("");
   const [reason, setReason] = useState("");
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const correcting = current !== null;
+  const label = invoice ? "factura" : "boleta";
 
-  return <div className="mt-4" data-order-editing={open || pending ? "true" : undefined}>
-    {open ? <form onSubmit={(event) => {
-      event.preventDefault();
-      const parsed = reviseSaleSchema.safeParse({ id, version, reason });
-      if (!parsed.success) { setError(parsed.error.issues[0].message); return; }
-      startTransition(async () => {
-        try {
-          const result = await notifyAction(() => reviseSaleAction(parsed.data), {
-            loading: { title: "Registrando corrección", description: "Guardamos el motivo y habilitamos la carga de archivos corregidos." },
-            success: { title: "Corrección abierta", description: "La versión publicada sigue disponible hasta confirmar su reemplazo." },
-            error: { title: "No se pudo abrir la corrección", description: "Actualiza el pedido y reintenta conservando el motivo." },
-          });
-          if (result.success) { setOpen(false); setReason(""); setError(""); }
-          else setError(result.message);
-        } catch { setError("No se pudo abrir la corrección."); }
-      });
-    }}>
-      <label htmlFor={`sale-revision-${id}`} className="mb-2 block text-xs font-medium">Motivo de la corrección</label>
-      <textarea id={`sale-revision-${id}`} value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} required disabled={pending} className="min-h-24 w-full rounded-lg border border-input p-3 text-xs leading-6" />
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Coordina la corrección con Tesorería en el hilo de correo del sello.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={pending}>{pending ? "Guardando…" : "Abrir corrección"}</Button>
-        <Button variant="ghost" size="sm" type="button" disabled={pending} onClick={() => { setOpen(false); setError(""); }}>Cancelar</Button>
+  if (correcting && !editing) return (
+    <Button type="button" variant="outline" className="mt-3 h-10" onClick={() => setEditing(true)}>Corregir número</Button>
+  );
+
+  return (
+    <form
+      className="mt-3 max-w-lg space-y-3"
+      data-order-editing={editing || number || pending ? "true" : undefined}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const parsed = registerSaleNumberSchema.safeParse({ id, version, number, ...(correcting ? { reason } : {}) });
+        if (!parsed.success || (correcting && reason.trim().length < 5)) {
+          setError(parsed.success ? "Indica el motivo de la corrección." : parsed.error.issues[0].message);
+          return;
+        }
+        setError("");
+        startTransition(async () => {
+          try {
+            const result = await notifyAction(() => registerSaleNumberAction(parsed.data), {
+              loading: { title: "Registrando el número", description: `Guardamos la referencia de la ${label}.` },
+              success: (outcome) => ({ title: "Número registrado", description: outcome.message }),
+              error: { title: "No se pudo guardar el número", description: "Conserva la referencia y actualiza el pedido." },
+            });
+            if (!result.success) setError(result.message);
+            else { setEditing(false); setNumber(""); setReason(""); }
+          } catch { setError("No pudimos confirmar el registro. Actualiza el pedido antes de reintentar."); }
+        });
+      }}
+    >
+      <Field
+        id={`sale-number-${id}`}
+        label={`Número de ${label}`}
+        value={number}
+        onChange={(event) => setNumber(event.target.value)}
+        maxLength={40}
+        placeholder={invoice ? "Ej. F001-1234" : "Ej. B001-1234"}
+        autoComplete="off"
+        autoCapitalize="characters"
+        required
+        disabled={pending}
+      />
+      {correcting ? (
+        <div>
+          <label htmlFor={`sale-reason-${id}`} className="mb-2 block text-xs font-medium">Motivo de la corrección</label>
+          <textarea id={`sale-reason-${id}`} value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} required disabled={pending} className="min-h-20 w-full rounded-md border border-input p-3 text-sm" />
+        </div>
+      ) : null}
+      {error ? <p role="alert" className="text-xs leading-5 text-destructive">{error}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" className="h-10" disabled={pending}>{pending ? "Guardando…" : correcting ? "Guardar corrección" : "Registrar número"}</Button>
+        {correcting ? <Button type="button" variant="outline" className="h-10" disabled={pending} onClick={() => { setEditing(false); setNumber(""); setReason(""); setError(""); }}>Cancelar</Button> : null}
       </div>
-      {error ? <p role="alert" className="mt-2 text-xs text-destructive">{error}</p> : null}
-    </form> : <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Registrar corrección</Button>}
-  </div>;
+    </form>
+  );
 }

@@ -1,4 +1,4 @@
-import { pickupEntryInstructions } from "@/modules/orders/domain/pickup";
+import { complimentaryPickupEntryInstructions, pickupEntryInstructions } from "@/modules/orders/domain/pickup";
 import { courierEstimate } from "@/modules/orders/domain/courier";
 import { formatOrderNumber } from "@/modules/orders/domain/number";
 import { imprintNames } from "@/modules/orders/domain/types";
@@ -7,10 +7,13 @@ import { emailAction, emailDetails, emailNote, emailShell, escapeHtml, type Emai
 import { emailSubject, formatEmailDate, orderCodeDetail, renderOrderEmail, type EmailOrder } from "./email-template";
 
 export function buildOrderConfirmationContent(tracking: EmailOrder, link: string, logoCid: string) {
-  const intro = tracking.order.orderType === "mixto" ? "Hemos recibido tu pedido con publicaciones de ambos sellos. Realiza los dos depósitos según la guía adjunta." : `Hemos recibido tu pedido. Realiza el depósito de ${tracking.order.orderType === "solo_instituto" ? "Instituto" : "Universidad"} Continental según la guía adjunta.`;
+  const intro = tracking.order.isComplimentary ? "Tu pedido gratuito está registrado. El importe total es S/ 0.00 y no necesitas realizar un depósito." : tracking.order.orderType === "mixto" ? "Hemos recibido tu pedido con publicaciones de ambos sellos. Realiza los dos depósitos según la guía adjunta." : `Hemos recibido tu pedido. Realiza el depósito de ${tracking.order.orderType === "solo_instituto" ? "Instituto" : "Universidad"} Continental según la guía adjunta.`;
   const amounts = (["universidad", "instituto"] as const)
     .filter((imprint) => (imprint === "universidad" ? tracking.order.paymentStatusUniversidad : tracking.order.paymentStatusInstituto) !== "NO_APLICA")
     .map((imprint) => `${imprintNames[imprint]}: ${formatMoney(toCents(imprint === "universidad" ? tracking.order.totalUniversidad : tracking.order.totalInstituto))}`).join("\n");
+  if (tracking.order.isComplimentary) {
+    return { subject: emailSubject(tracking.order.orderNumber), html: renderOrderEmail(tracking, { intro, link, logoCid }), text: `Pedido ${formatOrderNumber(tracking.order.orderNumber)}\n${intro}\nSeguimiento: ${link}` };
+  }
   return { subject: emailSubject(tracking.order.orderNumber), html: renderOrderEmail(tracking, { intro, link, logoCid }), text: `Pedido ${formatOrderNumber(tracking.order.orderNumber)}\n${intro}\n${amounts}\n${tracking.order.orderType === "mixto" ? "Realiza dos depósitos independientes.\n" : ""}Seguimiento y pago: ${link}\nGuía de pago adjunta en PDF.` };
 }
 
@@ -19,7 +22,6 @@ export type OrderNotice = { id: string; eventType: string; publisherImprint: "un
 type NoticeContent = {
   title: string;
   body: string;
-  status: string;
   action?: string;
   note?: string;
   details?: EmailDetail[];
@@ -34,6 +36,12 @@ export function buildOrderUpdateContent({ order }: EmailOrder, notification: Ord
   const courier = payload.courier || order.courier || "";
   const complete = payload.orderStatus === "EN_PREPARACION";
   const correction = payload.correction === "true";
+  const documentKind = order.billingRuc ? "Factura" : "Boleta";
+  const numbers: EmailDetail[] = (["universidad", "instituto"] as const).flatMap((imprint): EmailDetail[] => {
+    const number = imprint === "universidad" ? payload.numberUniversidad : payload.numberInstituto;
+    return number ? [[order.orderType === "mixto" ? imprintNames[imprint] : "Número de comprobante", number, "code"]] : [];
+  });
+  const numbered = numbers.length > 0;
   const validatedAmount = eventType === "PAGO_VERIFICADO" ? formatMoney(grouped || !publisherImprint
     ? toCents(order.totalUniversidad) + toCents(order.totalInstituto)
     : toCents(publisherImprint === "universidad" ? order.totalUniversidad : order.totalInstituto)) : "";
@@ -42,14 +50,12 @@ export function buildOrderUpdateContent({ order }: EmailOrder, notification: Ord
       title: grouped ? "Pagos confirmados" : "Pago confirmado",
       body: complete ? "Hemos confirmado el pago de tu pedido. Tus publicaciones pasan a distribución." : "Este pago está confirmado. Continuaremos con la distribución cuando se verifique el otro sello.",
       details: [["Monto validado", validatedAmount, "strong"], ["Fecha de validación", date]],
-      status: complete ? "En distribución" : "Pendiente de pago del otro sello",
       note: complete ? "Te avisaremos por correo cuando tus publicaciones se despachen o estén listas para recoger." : undefined,
     },
     PAGO_RECHAZADO: {
       title: "Necesitamos otro comprobante",
       body: imprint ? `Revisa el comprobante de ${imprint} y adjunta un archivo nuevo desde el seguimiento.` : "Revisa el comprobante y adjunta un archivo nuevo desde el seguimiento.",
       details: [["Motivo", payload.reason ?? ""], ["Fecha de revisión", date]],
-      status: "Comprobante observado",
       action: "Adjuntar otro comprobante",
     },
     DESPACHADO: {
@@ -67,36 +73,37 @@ export function buildOrderUpdateContent({ order }: EmailOrder, notification: Ord
           ["Código de rastreo", payload.trackingCode ?? "", "code"],
         ] satisfies EmailDetail[]),
       ],
-      status: pickup ? "Listo para recoger" : "Despachado",
       action: pickup ? "Ver detalles del recojo" : "Ver seguimiento del envío",
-      note: pickup ? pickupEntryInstructions : courierEstimate(payload.deliveryZone || order.deliveryZone),
+      note: pickup ? order.isComplimentary ? complimentaryPickupEntryInstructions : pickupEntryInstructions : courierEstimate(payload.deliveryZone || order.deliveryZone),
     },
-    DOCUMENTOS_VENTA: {
+    DOCUMENTOS_VENTA: numbered ? {
+      title: correction ? "Número de comprobante actualizado" : "Número de tu comprobante de pago",
+      body: correction ? "Actualizamos la información de tus comprobantes. Usa los números que figuran abajo para identificarlos." : "Te compartimos la referencia de tu emisión para que puedas identificar el comprobante cuando llegue a tu correo.",
+      details: [["Tipo de comprobante", order.orderType === "mixto" ? `${documentKind} por sello` : documentKind], ...numbers],
+      note: "Tesorería Recaudación enviará el comprobante a tu correo en los próximos días.",
+    } : {
       title: correction ? "Documentos de venta actualizados" : "Tus documentos de venta",
       body: `${correction ? "Adjuntamos las versiones corregidas" : "Adjuntamos la boleta o factura"}${order.orderType === "mixto" ? " de ambos sellos editoriales" : " de tu pedido"}.`,
       details: [["Fecha del aviso", date]],
-      status: correction ? "Documentos actualizados" : "Documentos emitidos",
       note: "Conserva los documentos adjuntos para tu registro.",
     },
     CANCELADO: {
       title: payload.source === "gestor" ? "Pedido anulado por Fondo Editorial" : "Pedido cancelado",
-      body: "El pedido está cerrado. No realices nuevos depósitos.",
+      body: order.isComplimentary ? "El pedido gratuito está cerrado." : "El pedido está cerrado. No realices nuevos depósitos.",
       details: [["Fecha de cierre", date], ["Motivo", payload.reason ?? ""]],
-      status: payload.source === "gestor" ? "Anulado" : "Cancelado",
-      note: "Si realizaste un depósito, contacta al Fondo Editorial para coordinar su devolución.",
+      note: order.isComplimentary ? undefined : "Si realizaste un depósito, contacta al Fondo Editorial para coordinar su devolución.",
     },
     ENTREGADO: {
       title: "Pedido entregado",
       body: "Registramos la entrega de tus publicaciones. Gracias por tu pedido.",
       details: [["Fecha de entrega", date]],
-      status: "Entregado",
       action: "Ver resumen del pedido",
-      note: "En el seguimiento puedes consultar el historial y descargar tus documentos de venta cuando estén disponibles.",
+      note: "En el seguimiento puedes consultar el historial y el número de tu comprobante cuando esté registrado.",
     },
   };
   const notice = notices[eventType];
   if (!notice) throw new Error("INVALID_NOTIFICATION_EVENT");
-  const details: EmailDetail[] = [orderCodeDetail(order.orderNumber), ...(notice.details ?? []), ["Estado actual", notice.status, "status"]];
+  const details: EmailDetail[] = [orderCodeDetail(order.orderNumber), ...(notice.details ?? [])];
   const mapUrl = eventType === "DESPACHADO" ? payload.mapUrl || order.deliveryMapUrl : "";
   const references = [[payload.trackingUrl, "Consultar con el courier"], [mapUrl, "Ver ubicación en Google Maps"]]
     .filter(([url]) => /^https:\/\//.test(url ?? ""));
@@ -123,7 +130,7 @@ export function buildReceiptReviewContent(orderNumber: string, grouped: boolean,
     title,
     logoCid,
     content: `<p style="margin:0 0 24px;color:#3f3f46">${escapeHtml(body)}</p>
-    ${emailDetails([orderCodeDetail(orderNumber), ["Fecha de registro", date], ["Estado actual", "Pendiente de revisión", "status"]])}
+    ${emailDetails([orderCodeDetail(orderNumber), ["Fecha de registro", date]])}
     ${emailAction(link, "Revisar pedido")}
     ${emailNote(note)}`,
   });

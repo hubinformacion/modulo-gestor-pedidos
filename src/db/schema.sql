@@ -241,13 +241,15 @@ CREATE TABLE "order_sale_issuances" (
 	"finalized_document_id" uuid,
 	"draft_xml_document_id" uuid,
 	"finalized_xml_document_id" uuid,
+	"document_number" text,
 	"return_reason" text,
 	"finalized_by" text,
 	"finalized_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "order_sale_issuances_state" CHECK ("order_sale_issuances"."status" IN ('PENDIENTE','FINALIZADA','DEVUELTA','ANULADA') AND "order_sale_issuances"."cycle" > 0),
-	CONSTRAINT "order_sale_issuances_finalized" CHECK ("order_sale_issuances"."status" <> 'FINALIZADA' OR ("order_sale_issuances"."finalized_document_id" IS NOT NULL AND "order_sale_issuances"."finalized_at" IS NOT NULL AND "order_sale_issuances"."finalized_by" IS NOT NULL))
+	CONSTRAINT "order_sale_issuances_document_number" CHECK ("order_sale_issuances"."document_number" IS NULL OR ("order_sale_issuances"."document_number" ~ '^[A-Z0-9][A-Z0-9/-]{0,39}$' AND "order_sale_issuances"."document_number" ~ '[0-9]')),
+	CONSTRAINT "order_sale_issuances_finalized" CHECK ("order_sale_issuances"."status" <> 'FINALIZADA' OR (("order_sale_issuances"."document_number" IS NOT NULL OR "order_sale_issuances"."finalized_document_id" IS NOT NULL) AND "order_sale_issuances"."finalized_at" IS NOT NULL AND "order_sale_issuances"."finalized_by" IS NOT NULL))
 );
 
 CREATE TABLE "orders" (
@@ -255,6 +257,7 @@ CREATE TABLE "orders" (
 	"order_number" text NOT NULL,
 	"request_id" uuid,
 	"draft_hash" text,
+	"is_complimentary" boolean DEFAULT false NOT NULL,
 	"consent_accepted_at" timestamp with time zone,
 	"consent_version" text,
 	"payment_accounts" jsonb,
@@ -340,6 +343,13 @@ CREATE TABLE "orders" (
     ))
   )),
 	CONSTRAINT "orders_nonnegative_amounts" CHECK ("orders"."subtotal_universidad" >= 0 AND "orders"."subtotal_instituto" >= 0 AND "orders"."shipping_cost" >= 0 AND "orders"."shipping_universidad" >= 0 AND "orders"."shipping_instituto" >= 0 AND "orders"."total_universidad" >= 0 AND "orders"."total_instituto" >= 0 AND "orders"."total" >= 0),
+	CONSTRAINT "orders_complimentary_fields" CHECK (NOT "orders"."is_complimentary" OR (
+    "orders"."total" = 0 AND "orders"."discount_total" = 0 AND "orders"."coupon_id" IS NULL
+    AND "orders"."payment_accounts" IS NULL AND "orders"."payment_guide_hash" IS NULL
+    AND "orders"."order_status" <> 'PENDIENTE_PAGO'
+    AND "orders"."payment_status_universidad" IN ('VERIFICADO', 'NO_APLICA')
+    AND "orders"."payment_status_instituto" IN ('VERIFICADO', 'NO_APLICA')
+  )),
 	CONSTRAINT "orders_totals_consistent" CHECK ("orders"."shipping_cost" = "orders"."shipping_universidad" + "orders"."shipping_instituto" AND "orders"."total_universidad" = "orders"."subtotal_universidad" + "orders"."shipping_universidad" AND "orders"."total_instituto" = "orders"."subtotal_instituto" + "orders"."shipping_instituto" AND "orders"."total" = "orders"."total_universidad" + "orders"."total_instituto"),
 	CONSTRAINT "orders_imprint_amounts" CHECK ((
     ("orders"."order_type" = 'solo_universidad' AND "orders"."subtotal_instituto" = 0 AND "orders"."shipping_instituto" = 0)
@@ -503,7 +513,7 @@ CREATE TABLE "treasury_payment_notices" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"order_id" uuid NOT NULL,
 	"publisher_imprint" "publisher_imprint" NOT NULL,
-	"receipt_id" uuid NOT NULL,
+	"receipt_id" uuid,
 	"recipient" text,
 	"status" text DEFAULT 'NO_ENVIADO' NOT NULL,
 	"gmail_message_id" text,

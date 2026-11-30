@@ -5,7 +5,7 @@ const border = "#e4e4e7";
 const text = "#18181b";
 const muted = "#52525b";
 
-export type EmailDetail = readonly [label: string, value: string, emphasis?: "code" | "strong" | "status"];
+export type EmailDetail = readonly [label: string, value: string, emphasis?: "code" | "strong"];
 
 export function emailDetails(details: readonly EmailDetail[]) {
   const rows = details.filter(([, value]) => value);
@@ -14,7 +14,7 @@ export function emailDetails(details: readonly EmailDetail[]) {
     ${rows.map(([label, value, emphasis], index) => {
       const line = index + 1 < rows.length ? "border-bottom:1px solid #f4f4f5;" : "";
       const valueStyle = emphasis === "code" ? "font:600 13px/1.5 ui-monospace,Menlo,Consolas,monospace;" :
-        emphasis === "strong" ? "font-weight:600;" : emphasis === "status" ? `font-weight:600;color:${primary};` : "";
+        emphasis === "strong" ? "font-weight:600;" : "";
       return `<tr><th scope="row" align="left" valign="top" width="38%" style="${line}padding:10px 12px 10px 0;font-size:13px;line-height:1.5;font-weight:400;color:${muted}">${escapeHtml(label)}</th>
       <td valign="top" style="${line}padding:10px 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere;${valueStyle}">${escapeHtml(value)}</td></tr>`;
     }).join("")}
@@ -31,7 +31,7 @@ export function emailAction(link: string, label: string) {
   </td></tr></table>`;
 }
 
-export function emailShell({ title, logoCid, content }: { title: string; logoCid: string; content: string }) {
+export function emailShell({ title, logoCid, content, showModule = true }: { title: string; logoCid: string; content: string; showModule?: boolean }) {
   const year = new Intl.DateTimeFormat("es-PE", { year: "numeric", timeZone: "America/Lima" }).format(new Date());
   return `<!doctype html>
 <html lang="es">
@@ -50,19 +50,17 @@ export function emailShell({ title, logoCid, content }: { title: string; logoCid
         <tr><td class="mail-pad" style="padding:18px 32px;border-bottom:1px solid ${border}">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
             <td align="left" valign="middle">
-              <table role="presentation" cellspacing="0" cellpadding="0"><tr><td bgcolor="${primary}" style="padding:4px;border-radius:4px;background:${primary}">
-                <img src="cid:${escapeHtml(logoCid)}" width="30" height="30" alt="Universidad Continental" style="display:block;width:30px;height:30px;border:0;color:#fff;font-size:8px">
-              </td></tr></table>
+              <img src="cid:${escapeHtml(logoCid)}" width="32" height="32" alt="Universidad Continental" style="display:block;width:32px;height:32px;border:0">
             </td>
-            <td align="right" valign="middle" style="padding-left:12px;font-size:12px;line-height:1.4;font-weight:600;color:${primary}">Hub de Información y Fondo Editorial</td>
+            <td align="right" valign="middle" style="padding-left:12px;font-size:12px;line-height:1.4;font-weight:600;color:${primary}">Fondo Editorial</td>
           </tr></table>
         </td></tr>
         <tr><td class="mail-pad" bgcolor="#fafafa" style="padding:28px 32px;border-bottom:1px solid ${border};background:#fafafa">
-          <p style="margin:0 0 6px;color:${primary};font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Módulo de Pedidos</p>
+          ${showModule ? `<p style="margin:0 0 6px;color:${primary};font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Módulo de Pedidos</p>` : ""}
           <h1 style="margin:0;color:${text};font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.02em">${escapeHtml(title)}</h1>
         </td></tr>
         <tr><td class="mail-pad" style="padding:28px 32px 32px;color:${text};font-size:14px;line-height:1.6">${content}</td></tr>
-        <tr><td class="mail-pad" bgcolor="${primary}" style="padding:16px 32px;background:${primary};color:#fff;font-size:12px;font-weight:500">&copy; ${year} Continental International Education</td></tr>
+        <tr><td class="mail-pad" align="center" bgcolor="${primary}" style="padding:16px 32px;background:${primary};color:#fff;font-size:12px;font-weight:500;text-align:center">&copy; ${year} Continental International Education</td></tr>
       </table>
       <!--[if mso]></td></tr></table><![endif]-->
     </td></tr>

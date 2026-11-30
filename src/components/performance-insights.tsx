@@ -5,7 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const staticRoutes = new Set([
   "/", "/pedido", "/login", "/acceso", "/admin", "/admin/pedidos",
-  "/admin/reporte", "/admin/inventario", "/admin/promociones", "/admin/cupones",
+  "/admin/pedidos/nuevo", "/admin/reporte", "/admin/inventario", "/admin/promociones", "/admin/cupones",
   "/admin/configuracion", "/admin/configuracion/accesos", "/admin/configuracion/seguridad",
   "/admin/configuracion/pagos", "/admin/configuracion/entregas", "/admin/configuracion/correos",
   "/admin/configuracion/integraciones", "/admin/guia",

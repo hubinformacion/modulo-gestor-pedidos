@@ -20,6 +20,7 @@ import { TreasuryPaymentNoticeStatus } from "@/components/orders/management/trea
 import { PurchaseDetail, PurchaseTotals } from "@/components/orders/purchase-detail";
 import { AdminSaleDocuments } from "@/components/orders/sale-documents";
 import { AuxiliaryPanels } from "@/components/workspace/auxiliary-panels";
+import { SortableTable } from "@/components/workspace/sortable-table";
 import { requirePageAccess } from "@/modules/access/application/session";
 import { canAttendOrders } from "@/modules/access/domain/policy";
 import { orderDetail } from "@/modules/orders/application/queries";
@@ -127,9 +128,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const canCancel = mine && (order.orderStatus === "PENDIENTE_PAGO" || order.orderStatus === "EN_PREPARACION");
   const deliveryAddressParts = [order.deliveryDistrict, order.deliveryProvince, order.deliveryDepartment].filter(Boolean);
   const canReview = mine && order.orderStatus === "PENDIENTE_PAGO";
-  const paymentInstruction = closed ? "Consulta los comprobantes y documentos de venta registrados."
+  const paymentInstruction = closed ? "Consulta los comprobantes registrados."
+    : order.isComplimentary ? "Este pedido se registró sin costo. Registra el número cuando Tesorería confirme la emisión."
     : !mine ? waitingForManager
-    : allVerified ? "Los pagos están verificados. Los documentos de venta se pueden confirmar en esta sección."
+    : allVerified ? "Los pagos están verificados. Registra el número de comprobante cuando Tesorería confirme la emisión."
     : applicable.some(({ status }) => status === "EN_REVISION") ? "Abre el comprobante reciente y verifica el importe del sello correspondiente."
     : "Espera los comprobantes del comprador para verificar los depósitos.";
   const deliveryInstruction = delivered ? "La entrega quedó confirmada."
@@ -197,7 +199,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       <StepHeading title="Atención del pedido" instruction={closed
         ? "Consulta quién atendió el pedido y la información registrada."
         : !canAttend ? waitingForManager
-        : mine ? "Revisa la compra y continúa en Pagos cuando llegue el comprobante."
+        : mine ? order.isComplimentary ? "Revisa los datos y continúa en Distribución." : "Revisa la compra y continúa en Pagos cuando llegue el comprobante."
         : order.assignedTo ? "Consulta los datos de compra y el responsable."
         : "Asigna un responsable para revisar los comprobantes y registrar la salida."} />
       <section aria-labelledby="order-assignee" className={`${takingAttention ? taskClass : "min-w-0 border-y border-border py-4"} flex flex-wrap items-center justify-between gap-x-5 gap-y-3`}>
@@ -222,32 +224,35 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         const review = canReview && status === "EN_REVISION" && latest;
         return (
           <section key={imprint} aria-label={`Pago de ${imprintNames[imprint]}`} className="min-w-0 border-t border-border pt-4">
-            <StepLayout label={`Importe y revisión de ${imprintNames[imprint]}`} context={
+            <StepLayout label={`Comprobantes de ${imprintNames[imprint]}`} context={latest ? (
               <>
-                <dl className="flex flex-wrap items-baseline justify-between gap-2">
-                  <dt className="text-xs font-medium text-muted-foreground">Importe del sello</dt>
-                  <dd className="text-base font-semibold tabular-nums">{formatMoney(toCents(amount))}</dd>
-                </dl>
-                {review ? <section aria-labelledby={`payment-review-${imprint}`} className="space-y-3 border-t border-border pt-3">
-                  <h4 id={`payment-review-${imprint}`} className="text-sm font-semibold">Revisar pago</h4>
-                  <PaymentReview id={order.id} imprint={imprint} receiptId={review.id} />
-                </section> : null}
-                {reason ? <p className="rounded-[4px] bg-rose-50 px-3 py-2 text-sm leading-5 text-rose-800"><span className="font-medium">Motivo de rechazo:</span> {reason}</p> : null}
-                <TreasuryPaymentNoticeStatus notice={notice} cancelled={cancelled} />
-              </>
-            }>
-              <div>
-                <h3 className="flex flex-wrap items-center gap-2">
-                  <ImprintBadge imprint={imprint} />
-                  <StatusBadge status={status} />
-                </h3>
-                <h4 className="mb-3 mt-4 text-sm font-semibold">{latest ? "Comprobante más reciente" : "Comprobantes"}</h4>
-                {latest ? <ul>{receiptRow(latest)}</ul> : <p className="text-sm text-muted-foreground">El comprador aún no adjunta un comprobante.</p>}
-                {files.length > 1 ? <details className="mt-2 border-t border-border pt-2">
+                <section aria-labelledby={`latest-receipt-${imprint}`}>
+                  <h4 id={`latest-receipt-${imprint}`} className="mb-3 text-sm font-semibold">Comprobante más reciente</h4>
+                  <ul>{receiptRow(latest)}</ul>
+                </section>
+                {files.length > 1 ? <details className="border-t border-border pt-2">
                   <summary className="cursor-pointer text-xs font-medium text-primary">Otros comprobantes ({files.length - 1})</summary>
                   <ul className="mt-2 divide-y divide-border">{files.slice(1).map((file) => receiptRow(file))}</ul>
                 </details> : null}
+              </>
+            ) : undefined}>
+              <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+                <h3 className="flex flex-wrap items-center gap-2">
+                  <ImprintBadge imprint={imprint} />
+                  {order.isComplimentary ? <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-primary">Sin costo</span> : <StatusBadge status={status} />}
+                </h3>
+                <dl className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <dt className="text-xs text-muted-foreground">Importe</dt>
+                  <dd className="text-base font-semibold tabular-nums">{formatMoney(toCents(amount))}</dd>
+                </dl>
               </div>
+              {review && !order.isComplimentary ? <section aria-labelledby={`payment-review-${imprint}`} className={sectionClass}>
+                <h4 id={`payment-review-${imprint}`} className="mb-3 text-sm font-semibold">Revisar pago</h4>
+                <PaymentReview id={order.id} imprint={imprint} receiptId={review.id} />
+              </section> : null}
+              {reason ? <p className="rounded-[4px] bg-rose-50 px-3 py-2 text-sm leading-5 text-rose-800"><span className="font-medium">Motivo de rechazo:</span> {reason}</p> : null}
+              {!latest ? <p className="text-sm text-muted-foreground">{order.isComplimentary ? "La distribución gratuita no requiere un voucher." : "El comprador aún no adjunta un comprobante."}</p> : null}
+              <TreasuryPaymentNoticeStatus notice={notice} cancelled={cancelled} />
             </StepLayout>
           </section>
         );
@@ -292,17 +297,25 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       </section> : null}
       <section aria-labelledby="order-packing" className={sectionClass}>
         <h3 id="order-packing" className="text-base font-semibold">Publicaciones a preparar</h3>
-        <ul className="mt-3 divide-y divide-border">
-          {items.map((item) => (
-            <li key={item.id} className="flex min-w-0 items-start gap-2.5 py-3 first:pt-0 last:pb-0">
-              <span className="rounded-[4px] bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums" aria-label={`${item.quantity} ejemplares`}>{item.quantity}</span>
-              <div className="min-w-0 space-y-1">
-                <p className="break-words text-sm font-medium leading-5">{item.title}</p>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{item.code ? <span className="font-mono">{item.code}</span> : null}<ImprintBadge imprint={item.imprint} /></div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3 overflow-x-auto rounded-[4px] border border-border focus-visible:outline-primary" role="region" aria-label="Tabla de publicaciones a preparar" tabIndex={0}>
+          <SortableTable className="w-full text-left text-xs">
+            <thead className="border-b border-border bg-muted">
+              <tr>{["Código", "Publicación", "Cantidad", "Sello"].map((label) => (
+                <th key={label} scope="col" className="px-3 py-2 font-medium">{label}</th>
+              ))}</tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td className="px-3 py-2 font-mono text-muted-foreground">{item.code || "—"}</td>
+                  <th scope="row" className="px-3 py-2 text-sm font-medium leading-5">{item.title}</th>
+                  <td className="px-3 py-2 tabular-nums">{item.quantity}</td>
+                  <td className="px-3 py-2"><ImprintBadge imprint={item.imprint} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </SortableTable>
+        </div>
       </section>
     </StepLayout>,
 

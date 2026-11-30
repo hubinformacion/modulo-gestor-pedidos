@@ -20,6 +20,7 @@ import { ConfirmationStep } from "@/components/orders/purchase/confirmation-step
 import { OrderConsent } from "@/components/orders/purchase/order-consent";
 import { OrderSummary, AccountBreakdown } from "@/components/orders/purchase/summary";
 import type { FieldErrors } from "@/components/ui/form-fields";
+import type { ComplimentaryOrderResult, OrderCreationResult } from "@/modules/orders/domain/submission";
 
 const steps = [
   { name: "Publicaciones", title: "Elige tus publicaciones", description: "Selecciona los títulos y las cantidades que necesitas." },
@@ -28,7 +29,11 @@ const steps = [
   { name: "Confirmación", title: "Revisa tu pedido", description: "Comprueba las publicaciones, tus datos y el detalle de pago por cuenta." },
 ] as const;
 
-export function OrderWizard({ initialDeliveryRates, catalog, campuses, initialPricingAt, submissionEnabled = false }: { initialDeliveryRates: DeliveryRates; initialPricingAt: number; catalog: CatalogBook[]; campuses: Campus[]; submissionEnabled?: boolean }) {
+export function OrderWizard({ initialDeliveryRates, catalog, campuses, initialPricingAt, submissionEnabled = false, complimentaryAction }: {
+  initialDeliveryRates: DeliveryRates; initialPricingAt: number; catalog: CatalogBook[]; campuses: Campus[];
+  submissionEnabled?: boolean; complimentaryAction?: (input: unknown) => Promise<ComplimentaryOrderResult>;
+}) {
+  const isComplimentary = Boolean(complimentaryAction);
   const [rates, setRates] = useState(initialDeliveryRates);
   const [pricedCatalog, setPricedCatalog] = useState<CatalogBook[] | null>(null);
   const currentCatalog = pricedCatalog ?? catalog;
@@ -109,6 +114,7 @@ export function OrderWizard({ initialDeliveryRates, catalog, campuses, initialPr
       const result = createDeliverySchema(campuses).safeParse(delivery);
       if (!result.success) return showErrors(result.error.issues);
       setDelivery(result.data);
+      if (isComplimentary) { goTo(3); return; }
       startTransition(async () => {
         const prices = await reviewPricingAction({ cart, buyer, delivery: result.data }).catch(() => ({ success: false as const, message: "No pudimos actualizar los precios. Reintenta." }));
         if (!prices.success) { showErrors([{ path: ["form"], message: prices.message }]); return; }
@@ -133,9 +139,13 @@ export function OrderWizard({ initialDeliveryRates, catalog, campuses, initialPr
       const payload = { requestId: requestId.current, couponCode: quote.couponApplied?.code ?? "", expectedQuote: quoteStamp(quote), cart, buyer, delivery, consent: { accepted: consentAccepted } };
       startTransition(async () => {
         try {
-          const created = await notifyAction(() => createOrderAction(payload), { loading: { title: "Enviando pedido", description: "Confirmamos los datos, precios y existencias de tus publicaciones." }, success: { title: "Pedido registrado", description: "Conserva el enlace de seguimiento para adjuntar tus comprobantes y consultar los avances." }, error: { title: "No se pudo confirmar el pedido", description: "Reintenta sin cambiar los datos. El mismo intento evita duplicar el pedido." } });
+          const created = await notifyAction<OrderCreationResult | ComplimentaryOrderResult>(
+            () => complimentaryAction ? complimentaryAction(payload) : createOrderAction(payload), {
+              loading: { title: "Enviando pedido", description: isComplimentary ? "Confirmamos los datos y las existencias de las publicaciones." : "Confirmamos los datos, precios y existencias de tus publicaciones." },
+              success: { title: "Pedido registrado", description: isComplimentary ? "El pedido sin costo ya está en distribución." : "Conserva el enlace de seguimiento para adjuntar tus comprobantes y consultar los avances." },
+              error: { title: "No se pudo confirmar el pedido", description: "Reintenta sin cambiar los datos. El mismo intento evita duplicar el pedido." } });
           if (!created.success) { showErrors([{ path: ["form"], message: created.message }], false); return; }
-          router.push(`/seguimiento/${created.trackingToken}`);
+          router.push("orderId" in created ? `/admin/pedidos/${created.orderId}` : `/seguimiento/${created.trackingToken}`);
         } catch { showErrors([{ path: ["form"], message: "No pudimos confirmar la respuesta. Reintenta sin cambiar tus datos para evitar duplicados." }], false); }
         finally { sending.current = false; }
       });
@@ -170,7 +180,7 @@ export function OrderWizard({ initialDeliveryRates, catalog, campuses, initialPr
         <fieldset disabled={submitting} className="min-w-0">
           <div className="border-b border-border bg-muted/35 px-4 py-4 text-center sm:px-6 sm:py-5">
             <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-6 text-xl font-semibold tracking-tight outline-none sm:text-2xl">{steps[step].title}</h2>
-            <p className="mx-auto mt-1.5 max-w-lg text-sm leading-6 text-muted-foreground">{steps[step].description}</p>
+            <p className="mx-auto mt-1.5 max-w-lg text-sm leading-6 text-muted-foreground">{isComplimentary && step === 3 ? "Comprueba las publicaciones, los datos del comprador y la entrega. El total es S/ 0.00." : steps[step].description}</p>
           </div>
           <div className="min-w-0 p-4 sm:p-6">
             {errorMessage ? <div ref={errorRef} tabIndex={-1} role="alert" className="mb-4 rounded-sm border border-destructive/20 bg-destructive/5 p-4 text-sm leading-6 text-destructive outline-none focus-visible:ring-2 focus-visible:ring-destructive">
@@ -193,22 +203,22 @@ export function OrderWizard({ initialDeliveryRates, catalog, campuses, initialPr
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/35 px-4 py-3 sm:px-6">
             {step > 0 ? <Button type="button" variant="outline" className="h-11 gap-2 px-3" onClick={() => goTo(step - 1)}><ArrowLeft aria-hidden="true" />Volver</Button> : <span />}
-            {step < 3 ? <Button type="submit" className="h-11 gap-2 px-5" disabled={step === 0 && currentCatalog.length === 0}>Continuar<ArrowRight aria-hidden="true" /></Button> : (
+            {step < 3 ? <Button type="submit" className="h-11 gap-2 px-5" disabled={step === 0 && currentCatalog.length === 0}>Continuar<ArrowRight aria-hidden="true" /></Button> : !isComplimentary ? (
               <Button type="button" variant="ghost" className="h-11 text-xs text-primary" onClick={() => startTransition(async () => {
                 const prices = await reviewPricingAction({ cart, buyer, delivery, couponCode: couponOffer?.code ?? "" }).catch(() => ({ success: false as const, message: "No pudimos actualizar los precios. Reintenta." }));
                 if (!prices.success) { showErrors([{ path: ["form"], message: prices.message }]); return; }
                 setPricedCatalog([...prices.catalog, ...currentCatalog.filter((book) => !prices.catalog.some((current) => current.id === book.id)).map((book) => ({ ...book, stock: 0 }))]);
                 setRates(prices.rates); setPricingAt(prices.at); setCouponOffer(prices.coupon); setConsentAccepted(false);
               })}>Actualizar precios</Button>
-            )}
+            ) : null}
           </div>
         </fieldset>
       </form>
       <aside className="min-w-0 space-y-3 min-[900px]:sticky min-[900px]:top-5" aria-label="Resumen y envío del pedido">
         <OrderSummary quote={quote} editable={step === 0 && !submitting} onRemove={(bookId) => { setCart((current) => current.filter((item) => item.bookId !== bookId)); resetValidation(); }} onEdit={step === 3 && !submitting ? () => goTo(0) : undefined} confirmation={step === 3} />
-        {step === 3 ? <details className="group rounded-sm border border-border bg-white"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-xs font-medium [&::-webkit-details-marker]:hidden">¿Tienes un cupón?<ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary><div className="border-t border-border p-4"><label htmlFor="order-coupon" className="sr-only">Código de cupón</label><div className="flex gap-2"><input id="order-coupon" value={couponInput} onChange={(event) => { setCouponInput(event.target.value.toUpperCase()); setCouponOffer(null); setCouponMessage(""); setConsentAccepted(false); }} maxLength={32} placeholder="Ingresa tu código" disabled={submitting} className="h-10 min-w-0 flex-1 rounded-sm border border-input px-3 text-xs" /><Button type="button" variant="outline" className="h-10" disabled={submitting || !couponInput.trim()} onClick={applyCoupon}>Aplicar</Button></div>{couponOffer ? <Button type="button" variant="ghost" className="mt-2 h-8 px-0 text-xs text-primary" disabled={submitting} onClick={() => { setCouponOffer(null); setCouponInput(""); setCouponMessage(""); setConsentAccepted(false); }}>Retirar cupón</Button> : null}<p className="mt-3 text-xs leading-5 text-muted-foreground">Promociones y cupones no se combinan. Conservamos la opción con mayor ahorro.</p>{couponMessage ? <p role="status" className="mt-3 text-xs leading-6 text-primary">{couponMessage}</p> : null}</div></details> : null}
-        <AccountBreakdown quote={quote} />
-        {step === 3 ? <OrderConsent accepted={consentAccepted} onAccepted={(value) => { setConsentAccepted(value); setErrorMessage(""); }} disabled={!consentAccepted || submitting || !submissionEnabled} pending={submitting} enabled={submissionEnabled} /> : null}
+        {step === 3 && !isComplimentary ? <details className="group rounded-sm border border-border bg-white"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-xs font-medium [&::-webkit-details-marker]:hidden">¿Tienes un cupón?<ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary><div className="border-t border-border p-4"><label htmlFor="order-coupon" className="sr-only">Código de cupón</label><div className="flex gap-2"><input id="order-coupon" value={couponInput} onChange={(event) => { setCouponInput(event.target.value.toUpperCase()); setCouponOffer(null); setCouponMessage(""); setConsentAccepted(false); }} maxLength={32} placeholder="Ingresa tu código" disabled={submitting} className="h-10 min-w-0 flex-1 rounded-sm border border-input px-3 text-xs" /><Button type="button" variant="outline" className="h-10" disabled={submitting || !couponInput.trim()} onClick={applyCoupon}>Aplicar</Button></div>{couponOffer ? <Button type="button" variant="ghost" className="mt-2 h-8 px-0 text-xs text-primary" disabled={submitting} onClick={() => { setCouponOffer(null); setCouponInput(""); setCouponMessage(""); setConsentAccepted(false); }}>Retirar cupón</Button> : null}<p className="mt-3 text-xs leading-5 text-muted-foreground">Promociones y cupones no se combinan. Conservamos la opción con mayor ahorro.</p>{couponMessage ? <p role="status" className="mt-3 text-xs leading-6 text-primary">{couponMessage}</p> : null}</div></details> : null}
+        {!isComplimentary ? <AccountBreakdown quote={quote} /> : null}
+        {step === 3 ? <OrderConsent staffRegistration={isComplimentary} accepted={consentAccepted} onAccepted={(value) => { setConsentAccepted(value); setErrorMessage(""); }} disabled={!consentAccepted || submitting || !submissionEnabled} pending={submitting} enabled={submissionEnabled} /> : null}
       </aside>
     </div>
   );
