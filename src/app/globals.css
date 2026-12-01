@@ -253,7 +253,6 @@ html[data-fec-embedded="true"] .public-order-surface { max-width: none; padding-
 .login-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
 .login-brand img { flex-shrink: 0; }
 .login-introduction { margin-top: 22px; text-align: center; }
-.login-introduction p { margin-top: 7px; color: var(--muted-foreground); }
 .login-access-note { display: flex; align-items: start; gap: 8px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
 .login-access-note p { color: var(--muted-foreground); font-size: 12px; }
 @media (max-width: 479px) { .login-card { padding: 20px; } }
