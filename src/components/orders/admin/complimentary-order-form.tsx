@@ -12,11 +12,10 @@ import { Field, type FieldErrors } from "@/components/ui/form-fields";
 import { Input } from "@/components/ui/input";
 import type { ComplimentaryOrderResult } from "@/modules/orders/domain/submission";
 import { imprintNames, initialBuyer, initialDelivery, type Campus, type CartSelection, type CatalogBook } from "@/modules/orders/domain/types";
-import { createOrderDraftSchema } from "@/modules/orders/domain/validation";
+import { createOrderDraftSchema, maxOrderLineQuantity } from "@/modules/orders/domain/validation";
 import { formatMoney } from "@/modules/orders/domain/money";
 
 const maximumTitles = 100;
-const maximumQuantity = 1000;
 
 function searchText(value: string) {
   return value.toLocaleLowerCase("es-PE").normalize("NFD").replace(/\p{Diacritic}/gu, "");
@@ -167,9 +166,9 @@ export function ComplimentaryOrderForm({ catalog, campuses, createOrder }: {
                       <tr key={book.id}>
                         <td className="break-words px-2 py-2 font-medium">{book.title}<span className="mt-1 block text-xs font-normal text-muted-foreground">{imprintNames[book.publisherImprint]}</span></td>
                         <td className="px-2 py-2">
-                          <Input type="number" className="h-11 tabular-nums" aria-label={`Cantidad de ${book.title}`} min={1} max={Math.min(book.stock, maximumQuantity)} value={quantity || ""}
+                          <Input type="number" className="h-11 tabular-nums" aria-label={`Cantidad de ${book.title}`} min={1} max={Math.min(book.stock, maxOrderLineQuantity)} value={quantity || ""}
                             onChange={(event) => {
-                              const stockLimit = Math.min(book.stock, maximumQuantity);
+                              const stockLimit = Math.min(book.stock, maxOrderLineQuantity);
                               const next = Math.max(0, Math.min(stockLimit, Math.trunc(event.target.valueAsNumber || 0)));
                               setCart((current) => current.map((line) => line.bookId === book.id ? { ...line, quantity: next } : line));
                             }} />

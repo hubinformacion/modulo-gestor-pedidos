@@ -250,7 +250,7 @@ html[data-fec-embedded="true"] .public-order-surface { max-width: none; padding-
 .detail-card-heading p { margin-top: 5px; font-size: 12px; line-height: 1.7; color: var(--muted-foreground); }
 .login-surface { display: grid; min-height: 100svh; place-items: center; padding: 24px 16px; background: var(--muted); }
 .login-card { width: 100%; max-width: 430px; padding: 28px; border: 1px solid var(--border); border-top-color: var(--primary); border-radius: var(--radius-lg); background: var(--background); }
-.login-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.login-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
 .login-brand img { flex-shrink: 0; }
 .login-introduction { margin-top: 22px; }
 .login-introduction p { margin-top: 7px; color: var(--muted-foreground); }

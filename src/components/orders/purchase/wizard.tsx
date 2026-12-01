@@ -11,7 +11,7 @@ import { notifyAction } from "@/components/feedback/notify-action";
 import { Button } from "@/components/ui/button";
 import { calculateQuote, quoteStamp } from "@/modules/orders/domain/pricing";
 import { initialBuyer, initialDelivery, type BuyerDraft, type CouponOffer, type Campus, type CartSelection, type CatalogBook, type DeliveryDraft } from "@/modules/orders/domain/types";
-import { createBuyerSchema, createCartSchema, createDeliverySchema, createOrderDraftSchema, consentSchema } from "@/modules/orders/domain/validation";
+import { createBuyerSchema, createCartSchema, createDeliverySchema, createOrderDraftSchema, consentSchema, maxOrderLineQuantity } from "@/modules/orders/domain/validation";
 import { cn } from "@/shared/utils/cn";
 import { CatalogStep } from "@/components/orders/purchase/catalog-step";
 import { BuyerStep } from "@/components/orders/purchase/buyer-step";
@@ -91,7 +91,7 @@ export function OrderWizard({ initialDeliveryRates, catalog, campuses, initialPr
   }
 
   function quantityChange(book: CatalogBook, quantity: number) {
-    const next = Math.max(0, Math.min(book.stock, Math.trunc(quantity)));
+    const next = Math.max(0, Math.min(book.stock, maxOrderLineQuantity, Math.trunc(quantity)));
     setCart((current) => next === 0 ? current.filter((item) => item.bookId !== book.id)
       : current.some((item) => item.bookId === book.id) ? current.map((item) => item.bookId === book.id ? { ...item, quantity: next } : item)
       : [...current, { bookId: book.id, quantity: next }]);

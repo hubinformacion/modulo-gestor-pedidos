@@ -11,7 +11,7 @@ import { admitOrder } from "@/modules/orders/data/admission";
 import { campusMapUrls } from "@/modules/orders/domain/campus-map";
 import { resolveLocation } from "@/modules/orders/domain/geography";
 import { centsToDecimal } from "@/modules/orders/domain/money";
-import { asComplimentaryBook, calculateQuote, complimentaryDeliveryRates, quoteStamp } from "@/modules/orders/domain/pricing";
+import { asComplimentaryBook, assertPayablePublicQuote, calculateQuote, complimentaryDeliveryRates, quoteStamp } from "@/modules/orders/domain/pricing";
 import { consentVersion, OrderInputError, submissionSchema } from "@/modules/orders/domain/submission";
 import { createOrderDraftSchema } from "@/modules/orders/domain/validation";
 import { toPublicCampus } from "@/modules/settings/data/campuses-catalog";
@@ -58,7 +58,10 @@ export async function createOrderRecord(tx: Transaction, data: z.infer<typeof su
   if (quote.shippingUnavailable) throw new OrderInputError("El delivery a esta zona no está disponible. Selecciona otra modalidad de entrega.");
   if (!quote.orderType || !quote.shippingKnown) throw new OrderInputError("Completa la entrega para continuar.");
   if (data.expectedQuote && data.expectedQuote !== quoteStamp(quote)) throw new OrderInputError("Los precios o promociones cambiaron. Actualiza los precios y revisa el resumen antes de enviar.");
-  if (creation.kind === "public") await admitOrder(tx, buyer.email, creation.requestHeaders);
+  if (creation.kind === "public") {
+    assertPayablePublicQuote(quote);
+    await admitOrder(tx, buyer.email, creation.requestHeaders);
+  }
   const { rows: [clock] } = await tx.execute<{ year: number }>(sql`SELECT extract(year FROM current_timestamp AT TIME ZONE 'America/Lima')::int AS year`);
   const year = clock.year;
   // UPSERT acquires the year's row lock. Rollback also rolls back its increment.

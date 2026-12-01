@@ -1,4 +1,4 @@
-import { withDatabase } from "@/db";
+import { withDatabase, withReadDatabase } from "@/db";
 import { bankAccounts, paymentGuides } from "@/db/schema";
 import { pdfNames, readPaymentGuide, type PaymentOrderType } from "@/modules/settings/data/payment-guides";
 import { bankAccountsFromRows, bankAccountsSchema } from "@/modules/settings/domain/bank-accounts";
@@ -10,10 +10,8 @@ import { asc, eq } from "drizzle-orm";
 import "server-only";
 
 export async function getBankAccounts() {
-  return withDatabase(async (db) => bankAccountsFromRows(await db.select().from(bankAccounts).where(eq(bankAccounts.status, "ACTIVO")).orderBy(asc(bankAccounts.bank), asc(bankAccounts.id))));
+  return withReadDatabase(async (db) => bankAccountsFromRows(await db.select().from(bankAccounts).where(eq(bankAccounts.status, "ACTIVO")).orderBy(asc(bankAccounts.bank), asc(bankAccounts.id))));
 }
-
-
 
 export async function paymentSetupReady() {
   if (!googleConfigured() || !await getBankAccounts()) return false;

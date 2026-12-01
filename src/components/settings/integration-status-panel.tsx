@@ -46,7 +46,7 @@ export function IntegrationStatusPanel({ rows }: { rows: ConfigRow[] }) {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
               <h3 id="check-google" className="text-sm font-semibold">Diagnóstico de conexión</h3>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">Verifica acceso a la carpeta, al buzón y los permisos vigentes.</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Verifica Drive y el buzón de Gmail que envía los avisos a Tesorería.</p>
             </div>
             <Button disabled={pending} onClick={checkGoogle}>
               <PlugZap aria-hidden="true" />{pending ? "Comprobando…" : "Comprobar conexión"}

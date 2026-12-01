@@ -6,23 +6,29 @@ import { z } from "zod";
 export const phoneSchema = z.string().trim().regex(/^\+?[0-9 ()-]{7,24}$/, "Ingresa un teléfono válido.")
   .refine((phone) => { const length = phone.replace(/\D/g, "").length; return length >= 9 && length <= 15; }, "El teléfono debe tener de 9 a 15 dígitos.");
 
+export const maxOrderLineQuantity = 1000;
+
+export const cartItemsSchema = z.array(z.object({
+  bookId: z.uuid(),
+  quantity: z.number().int().positive().max(maxOrderLineQuantity, `Selecciona como máximo ${maxOrderLineQuantity} ejemplares por publicación.`),
+}))
+  .min(1, "Selecciona al menos una publicación.")
+  .max(100, "Selecciona como máximo 100 publicaciones distintas.");
+
 export function createCartSchema(catalog: CatalogBook[]) {
   const available = new Map(catalog.map((book) => [book.id, book]));
-  return z.array(z.object({ bookId: z.uuid(), quantity: z.number().int().positive() }))
-    .min(1, "Selecciona al menos una publicación.")
-    .max(100, "Selecciona como máximo 100 publicaciones distintas.")
-    .superRefine((items, ctx) => {
-      const seen = new Set<string>();
-      items.forEach((item, i) => {
-        const book = available.get(item.bookId);
-        if (!book || seen.has(item.bookId)) {
-          ctx.addIssue({ code: "custom", path: [i, "bookId"], message: "Esta publicación no está disponible." });
-        } else if (item.quantity > book.stock) {
-          ctx.addIssue({ code: "custom", path: [i, "quantity"], message: `Solo hay ${book.stock} unidades de ${book.title}.` });
-        }
-        seen.add(item.bookId);
-      });
+  return cartItemsSchema.superRefine((items, ctx) => {
+    const seen = new Set<string>();
+    items.forEach((item, i) => {
+      const book = available.get(item.bookId);
+      if (!book || seen.has(item.bookId)) {
+        ctx.addIssue({ code: "custom", path: [i, "bookId"], message: "Esta publicación no está disponible." });
+      } else if (item.quantity > book.stock) {
+        ctx.addIssue({ code: "custom", path: [i, "quantity"], message: `Solo hay ${book.stock} unidades de ${book.title}.` });
+      }
+      seen.add(item.bookId);
     });
+  });
 }
 
 export function createBuyerSchema(campuses: Campus[], validateBilling = true) {

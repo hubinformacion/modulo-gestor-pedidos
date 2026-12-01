@@ -1,5 +1,7 @@
 import { resolveShippingZone } from "@/modules/orders/domain/geography";
 import { toCents } from "@/modules/orders/domain/money";
+import { OrderInputError } from "@/modules/orders/domain/submission";
+import { imprintNames } from "@/modules/orders/domain/types";
 import type { CartSelection, CatalogBook, CouponOffer, CustomerKind, DeliveryDraft, Imprint } from "@/modules/orders/domain/types";
 import type { DeliveryRates } from "@/modules/settings/domain/delivery-rates";
 
@@ -69,6 +71,13 @@ export function calculateQuote(
 }
 
 export type OrderQuote = ReturnType<typeof calculateQuote>;
+
+export function assertPayablePublicQuote(quote: OrderQuote) {
+  const unpaidImprints = quote.accounts.filter(({ total }) => total === 0).map(({ imprint }) => imprintNames[imprint]);
+  if (unpaidImprints.length) {
+    throw new OrderInputError(`El importe de ${unpaidImprints.join(" y ")} es S/ 0.00. Ajusta la selección o contacta a Fondo Editorial para coordinar una distribución gratuita.`);
+  }
+}
 
 // UI expectation is compared only for consent/staleness, never used as pricing.
 export function quoteStamp(quote: OrderQuote) {

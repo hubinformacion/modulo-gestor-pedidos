@@ -29,8 +29,10 @@ export async function reviewPricing(input: unknown) {
       assertCoupon(row, draft.data.buyer.type, new Date(at));
       coupon = { code: row.code, percent: row.percent, scope: row.scope, bookIds: row.bookIds };
     }
-    const { calculateQuote } = await import("@/modules/orders/domain/pricing");
-    if (calculateQuote(catalog, draft.data.cart, draft.data.buyer.type, draft.data.delivery, at, rates, coupon).shippingUnavailable) return { success: false as const, message: "El delivery a esta zona no está disponible. Selecciona recojo u otra dirección válida." };
+    const { assertPayablePublicQuote, calculateQuote } = await import("@/modules/orders/domain/pricing");
+    const quote = calculateQuote(catalog, draft.data.cart, draft.data.buyer.type, draft.data.delivery, at, rates, coupon);
+    if (quote.shippingUnavailable) return { success: false as const, message: "El delivery a esta zona no está disponible. Selecciona recojo u otra dirección válida." };
+    assertPayablePublicQuote(quote);
     return { success: true as const, catalog, at, coupon, rates };
   } catch (error) { return { success: false as const, message: error instanceof OrderInputError ? error.message : "No pudimos actualizar los precios. Reintenta." }; }
 }

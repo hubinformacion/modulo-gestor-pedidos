@@ -4,22 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
-import { BookOpen, ChartNoAxesCombined, ChevronDown, ChevronRight, ClipboardList, Landmark, LayoutGrid, Mail, Menu, Package, PanelLeftClose, PanelLeftOpen, Plug, Settings2, ShieldCheck, Tags, TicketPercent, Truck, UsersRound, X, type LucideIcon } from "lucide-react";
+import { BookOpen, ChartNoAxesCombined, ChevronDown, ChevronRight, ClipboardList, Landmark, LayoutGrid, Mail, Menu, Package, PanelLeftClose, PanelLeftOpen, Plug, Settings2, ShieldCheck, Tags, TicketPercent, Truck, UsersRound, Workflow, X, type LucideIcon } from "lucide-react";
 import { OrderLiveRefresh } from "@/components/orders/live-refresh";
 import { LogoutButton } from "@/components/access/logout-button";
 import { cn } from "@/shared/utils/cn";
 
 type GroupId = (typeof groups)[number]["id"];
 
-type NavigationItem = { href: string; label: string; icon: LucideIcon };
+type NavigationItem = { href: string; label: string; icon: LucideIcon; masterOnly?: boolean };
 const settingsRoot = "/admin/configuracion";
-const settings = [
+const settings: NavigationItem[] = [
   { href: `${settingsRoot}/accesos`, label: "Accesos", icon: UsersRound },
   { href: `${settingsRoot}/seguridad`, label: "Seguridad", icon: ShieldCheck },
   { href: `${settingsRoot}/pagos`, label: "Pagos", icon: Landmark },
   { href: `${settingsRoot}/entregas`, label: "Entregas", icon: Truck },
   { href: `${settingsRoot}/correos`, label: "Correos", icon: Mail },
   { href: `${settingsRoot}/integraciones`, label: "Integraciones", icon: Plug },
+  { href: `${settingsRoot}/arquitectura`, label: "Arquitectura y flujos", icon: Workflow, masterOnly: true },
 ];
 
 const groups = [
@@ -41,7 +42,6 @@ const groups = [
   { id: "configuracion", label: "Configuración", icon: Settings2, items: settings },
 ] as const;
 const guideLink = { href: "/admin/guia", label: "Guía de uso", icon: BookOpen };
-const items = [...groups.flatMap((group) => group.items), guideLink];
 const title = "Gestor Editorial";
 const preferenceKey = "fec:sidebar:v1";
 
@@ -99,12 +99,17 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
   const [temporaryCollapsed, setTemporaryCollapsed] = useState<boolean | null>(null);
   const collapsed = temporaryCollapsed ?? savedCollapsed;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const visibleGroups = groups.map((group) => ({
+    ...group,
+    items: group.items.filter((item: NavigationItem) => profile.master || !item.masterOnly),
+  }));
+  const items = [...visibleGroups.flatMap<NavigationItem>((group) => group.items), guideLink];
   const inSettings = pathname === settingsRoot || pathname.startsWith(`${settingsRoot}/`);
   const current = items.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)) ?? (inSettings ? settings[0] : items[0]);
   const detail = pathname.startsWith(`${current.href}/`);
   const creatingOrder = pathname === "/admin/pedidos/nuevo";
   const showRefresh = (pathname === "/admin/pedidos" || (current.href === "/admin/pedidos" && detail && !creatingOrder)) || pathname === "/admin/reporte";
-  const activeGroup = groups.find((group) => group.items.some((item) => item.href === current.href))?.id;
+  const activeGroup = visibleGroups.find((group) => group.items.some((item) => item.href === current.href))?.id;
   const [menu, setMenu] = useState<{ activeGroup?: GroupId; open: GroupId[] }>({ activeGroup, open: activeGroup ? [activeGroup] : [] });
   if (menu.activeGroup !== activeGroup) {
     setMenu({ activeGroup, open: activeGroup && !menu.open.includes(activeGroup) ? [...menu.open, activeGroup] : menu.open });
@@ -144,7 +149,7 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
         </Link>
         <nav aria-label="Menú principal" className="workspace-nav">
           <ul className="workspace-nav-groups">
-            {groups.map(({ id, label, icon: Icon, items: children }) => {
+            {visibleGroups.map(({ id, label, icon: Icon, items: children }) => {
               const active = id === activeGroup;
               const open = !compact && menu.open.includes(id);
               const panel = `workspace-${mobile ? "movil" : "escritorio"}-${id}`;

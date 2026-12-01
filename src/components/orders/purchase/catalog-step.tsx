@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/modules/orders/domain/money";
 import { bookPrice } from "@/modules/orders/domain/pricing";
 import { type CatalogBook, type CartSelection, type CustomerKind, type Imprint } from "@/modules/orders/domain/types";
+import { maxOrderLineQuantity } from "@/modules/orders/domain/validation";
 import { ImprintBadge } from "@/components/catalog/imprint-badge";
 import { cn } from "@/shared/utils/cn";
 
@@ -77,7 +78,7 @@ export function CatalogStep({ catalog, cart, customerType, onQuantity, at }: {
                     <div className="inline-flex items-center rounded-sm border border-border bg-white" role="group" aria-label={`Cantidad de ${book.title}`}>
                       <Button variant="ghost" size="icon" className="size-11" aria-label={`Quitar una unidad de ${book.title}`} onClick={() => onQuantity(book, quantity - 1)}><Minus aria-hidden="true" /></Button>
                       <span className="min-w-8 text-center text-sm font-semibold tabular-nums" aria-live="polite">{quantity}</span>
-                      <Button variant="ghost" size="icon" className="size-11" aria-label={`Añadir una unidad de ${book.title}`} disabled={quantity >= book.stock} onClick={() => onQuantity(book, quantity + 1)}><Plus aria-hidden="true" /></Button>
+                      <Button variant="ghost" size="icon" className="size-11" aria-label={`Añadir una unidad de ${book.title}`} disabled={quantity >= Math.min(book.stock, maxOrderLineQuantity)} onClick={() => onQuantity(book, quantity + 1)}><Plus aria-hidden="true" /></Button>
                     </div>
                   ) : (
                     <Button variant="outline" className="h-11 gap-2 px-3" disabled={book.stock < 1} onClick={() => onQuantity(book, 1)}><Plus aria-hidden="true" />{book.stock > 0 ? "Añadir" : "Agotado"}</Button>

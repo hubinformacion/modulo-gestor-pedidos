@@ -372,7 +372,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   </ol> : <p className="text-sm text-muted-foreground">Todavía no hay actividad registrada.</p>;
 
   return (
-    <div data-order-refresh-finished={closed ? "true" : undefined} className="mx-auto w-full min-w-0 max-w-[92rem] space-y-6">
+    <div data-order-refresh-finished={closed ? "true" : undefined} className="w-full min-w-0 space-y-6">
       <header>
         <Link href="/admin/pedidos" className={`mb-3 ${linkClass}`}><ArrowLeft aria-hidden="true" className="size-4" /> Pedidos</Link>
         <div className="flex flex-wrap items-end justify-between gap-3">

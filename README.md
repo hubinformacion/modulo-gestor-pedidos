@@ -105,6 +105,7 @@ Administración se abre en una pestaña propia, con sesión Google y autorizaci�
 | `/admin/reporte`, `/admin/inventario` | Indicadores y catálogo |
 | `/admin/promociones`, `/admin/cupones` | Descuentos |
 | `/admin/configuracion` | Redirige a Accesos. El menú Configuración enlaza a Seguridad, Pagos, Entregas, Correos e Integraciones. |
+| `/admin/configuracion/arquitectura` | Arquitectura, flujos y responsabilidades · solo cuenta maestra |
 | `/admin/guia` | Guía de atención de Fondo Editorial |
 
 ## Mantenimiento y seguridad
