@@ -12,7 +12,7 @@ export const managerGuide: RoleGuide = {
   ],
   faq: [
     { question: "¿Qué hago con una observación de Tesorería Recaudación?", answer: "Coordina la corrección por correo. Cuando recibas el número corregido, regístralo en Pagos con el motivo del cambio." },
-    { question: "¿Cómo registro una distribución gratuita?", answer: "En Pedidos, selecciona Nuevo pedido y completa los datos de compra y entrega. El importe queda en S/ 0.00 y el pedido entra a Distribución." },
+    { question: "¿Cómo registro una distribución gratuita?", answer: "En Pedidos, selecciona Pedido gratuito y completa los datos de compra y entrega. El importe queda en S/ 0.00 y el pedido entra a Distribución." },
     { question: "¿Las notas internas se envían al comprador?", answer: "Las notas de Fondo Editorial quedan en el historial interno del pedido." },
     { question: "¿Tengo que enviar cada correo manualmente?", answer: "Los cambios operativos envían sus avisos al guardarse. Si falla el aviso a Tesorería, comprueba primero el buzón de envío y coordina manualmente por correo." },
     { question: "¿Cómo veo información reciente?", answer: "Usa el botón de actualizar de la pantalla. No hay refresco periódico. Guarda los borradores y termina las cargas antes de actualizar." },

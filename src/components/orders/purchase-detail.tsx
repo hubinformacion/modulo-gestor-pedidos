@@ -12,8 +12,22 @@ type PurchaseItem = {
   subtotal: string;
 };
 
-export function PurchaseDetail({ items }: { items: PurchaseItem[] }) {
+type PurchaseTotals = {
+  subtotal: string;
+  shipping: string;
+  total: string;
+  discountTotal: string;
+  couponCode: string | null;
+};
+
+export function PurchaseDetail({ items, totals }: { items: PurchaseItem[]; totals: PurchaseTotals }) {
   const units = items.reduce((sum, item) => sum + item.quantity, 0);
+  const amounts = [
+    ["Subtotal neto", totals.subtotal],
+    ...(toCents(totals.discountTotal) > 0 ? [[totals.couponCode ? `Cupón ${totals.couponCode} incluido` : "Descuento incluido", totals.discountTotal]] : []),
+    ["Envío", totals.shipping],
+    ["Total", totals.total],
+  ];
   return (
     <section className="min-w-0" aria-labelledby="purchase-detail-title">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -42,28 +56,16 @@ export function PurchaseDetail({ items }: { items: PurchaseItem[] }) {
               </tr>
             ))}
           </tbody>
+          <tfoot role="rowgroup" className="block border-t border-border bg-muted/40 md:table-footer-group">
+            {amounts.map(([label, amount]) => (
+              <tr key={label} role="row" className="flex items-start justify-between gap-3 last:border-t last:border-border last:text-sm last:font-semibold md:table-row">
+                <th scope="row" role="rowheader" colSpan={4} className="min-w-0 break-words px-3 py-2 text-left font-medium md:text-right">{label}</th>
+                <td role="cell" className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{formatMoney(toCents(amount))}</td>
+              </tr>
+            ))}
+          </tfoot>
         </SortableTable>
       </div>
-    </section>
-  );
-}
-
-export function PurchaseTotals({ subtotal, shipping, total, discountTotal = "0", couponCode }: {
-  subtotal: string;
-  shipping: string;
-  total: string;
-  discountTotal?: string;
-  couponCode?: string | null;
-}) {
-  return (
-    <section aria-labelledby="purchase-totals-title">
-      <h3 id="purchase-totals-title" className="mb-3 text-sm font-semibold">Importes</h3>
-      <dl className="grid gap-2 text-xs">
-        <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Publicaciones</dt><dd className="shrink-0 tabular-nums">{formatMoney(toCents(subtotal))}</dd></div>
-        {toCents(discountTotal) > 0 ? <div className="flex justify-between gap-3"><dt className="min-w-0 break-words text-muted-foreground">{couponCode ? `Cupón ${couponCode} incluido` : "Descuento incluido"}</dt><dd className="shrink-0 tabular-nums">{formatMoney(toCents(discountTotal))}</dd></div> : null}
-        <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Envío</dt><dd className="shrink-0 tabular-nums">{formatMoney(toCents(shipping))}</dd></div>
-        <div className="mt-0.5 flex justify-between gap-3 border-t border-border pt-2 text-sm font-semibold"><dt>Total</dt><dd className="shrink-0 tabular-nums">{formatMoney(toCents(total))}</dd></div>
-      </dl>
     </section>
   );
 }

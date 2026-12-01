@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { OrderWizard } from "@/components/orders/purchase/wizard";
+import { ArrowLeft } from "lucide-react";
+import { ComplimentaryOrderForm } from "@/components/orders/admin/complimentary-order-form";
+import { buttonVariants } from "@/components/ui/button";
 import { WorkspacePageHeading } from "@/components/workspace/page-heading";
 import { requirePageAccess } from "@/modules/access/application/session";
 import { canAttendOrders } from "@/modules/access/domain/policy";
 import { getComplimentaryCatalog } from "@/modules/catalog/data/catalog";
-import { complimentaryDeliveryRates } from "@/modules/orders/domain/pricing";
 import { getActiveCampuses } from "@/modules/settings/data/campuses-catalog";
 import { createComplimentaryOrderAction } from "./actions";
 
-export const metadata: Metadata = { title: "Nuevo pedido sin costo" };
+export const metadata: Metadata = { title: "Pedido gratuito" };
 export const runtime = "nodejs";
 export const maxDuration = 180;
 export const dynamic = "force-dynamic";
@@ -19,10 +21,12 @@ export default async function ComplimentaryOrderPage() {
   if (!canAttendOrders(actor)) redirect("/admin/pedidos");
   const [catalog, campuses] = await Promise.all([getComplimentaryCatalog(), getActiveCampuses()]);
   return (
-    <div className="public-order-surface min-w-0 space-y-5">
-      <WorkspacePageHeading title="Nuevo pedido sin costo" description="Registra los datos del comprador y las publicaciones para solicitar la emisión a Tesorería e iniciar la distribución." />
-      <OrderWizard catalog={catalog} campuses={campuses} initialDeliveryRates={complimentaryDeliveryRates}
-        initialPricingAt={0} submissionEnabled complimentaryAction={createComplimentaryOrderAction} />
+    <div className="min-w-0 space-y-6">
+      <WorkspacePageHeading title="Pedido gratuito" description="Registra una distribución gratuita y solicita a Tesorería la emisión del comprobante."
+        actions={<Link href="/admin/pedidos" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+          <ArrowLeft aria-hidden="true" />Volver a pedidos
+        </Link>} />
+      <ComplimentaryOrderForm catalog={catalog} campuses={campuses} createOrder={createComplimentaryOrderAction} />
     </div>
   );
 }

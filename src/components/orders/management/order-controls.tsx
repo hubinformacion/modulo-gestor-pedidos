@@ -13,7 +13,7 @@ export function AssignmentControls({ id, version, mine, assigned, closed }: { id
   const [error, setError] = useState("");
   if (closed) return <p className="text-xs text-muted-foreground">La atención de este pedido está cerrada.</p>;
   if (assigned && !mine) return <p className="rounded-lg bg-muted p-4 text-xs leading-6 text-muted-foreground">Otro gestor atiende este pedido. Puedes consultar sus datos y avances.</p>;
-  return <div data-order-editing={pending ? "true" : undefined}><Button className="min-h-11 px-4" variant={mine ? "outline" : "default"} disabled={pending} onClick={() => {
+  return <div data-order-editing={pending ? "true" : undefined}><Button className="h-11 px-4" variant={mine ? "outline" : "default"} disabled={pending} onClick={() => {
     const parsed = assignmentSchema.safeParse({ id, version, operation: mine ? "release" : "claim" });
     if (!parsed.success) { setError("Actualiza el pedido."); return; }
     startTransition(async () => { try { const result = await notifyAction(() => assignOrderAction(parsed.data), { loading: { title: "Actualizando atención", description: "Registramos el cambio de responsable del pedido." }, success: { title: mine ? "Atención liberada" : "Atención asignada", description: mine ? "El pedido quedó disponible para otro gestor." : "La atención quedó asignada. Puedes continuar con la revisión de pagos y la entrega." }, error: { title: "No se pudo cambiar la atención", description: "Actualiza el pedido y comprueba su responsable actual." } }); if (!result.success) setError(result.message); } catch { setError("No se pudo actualizar la atención."); } });

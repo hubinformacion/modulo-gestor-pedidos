@@ -13,7 +13,7 @@ export function TreasuryPaymentNoticeStatus({ notice, cancelled }: { notice: Not
     NO_ENVIADO: "Envío pendiente de confirmación. Si el estado persiste, revisa el buzón de Fondo Editorial.",
     ENVIANDO: "Envío iniciado. Si el estado persiste, revisa el buzón de Fondo Editorial.",
   };
-  return <dl className="mt-4 border-t border-border pt-3 text-xs leading-5">
+  return <dl className="border-t border-border pt-3 text-xs leading-5">
     <dt className="font-medium">Aviso a Tesorería</dt>
     <dd className={`mt-1 break-words ${sent || (cancelled && ["OMITIDO", "ERROR"].includes(notice.status)) ? "text-muted-foreground" : "text-amber-900"}`}>
       {messages[notice.status]}{sent && cancelled ? " Coordina la anulación en el mismo hilo." : ""}

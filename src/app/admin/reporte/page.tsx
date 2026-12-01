@@ -3,14 +3,13 @@ import { Select } from "@/components/ui/select";
 import { WorkspacePageHeading } from "@/components/workspace/page-heading";
 import { SortableTable } from "@/components/workspace/sortable-table";
 import Link from "next/link";
-import { BarChart3, Package, UsersRound, AlertCircle, ArrowUpRight } from "lucide-react";
+import { AlertCircle, ArrowUpRight } from "lucide-react";
 import { requirePageAccess } from "@/modules/access/application/session";
 import { getDashboard, dashboardManagers } from "@/modules/reporting/application/dashboard";
 import { dashboardFiltersSchema, dashboardTabSchema, peruToday } from "@/modules/reporting/domain/validation";
 import type { DurationMetric } from "@/modules/reporting/domain/types";
 import { formatMoney } from "@/modules/orders/domain/money";
 import { TrendChart } from "@/components/reporting/charts";
-import { OrderLiveRefresh } from "@/components/orders/live-refresh";
 import { Button } from "@/components/ui/button";
 export const metadata = { title: "Reporte", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -40,7 +39,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const parsed = schema.safeParse(query);
   const filters = parsed.success ? parsed.data : schema.parse({});
   const [data, managers] = await Promise.all([getDashboard(filters), tab === "inventario" ? Promise.resolve([]) : dashboardManagers()]);
-  const tabs = [{ value: "pedidos", label: "Pedidos e importes", Icon: BarChart3, detail: "Volumen y evolución" }, { value: "atencion", label: "Atención", Icon: UsersRound, detail: "Carga y tiempos del equipo" }, { value: "inventario", label: "Inventario", Icon: Package, detail: "Disponibilidad de publicaciones" }] as const;
+  const tabs = [{ value: "pedidos", label: "Pedidos e importes", detail: "Volumen y evolución" }, { value: "atencion", label: "Atención", detail: "Carga y tiempos del equipo" }, { value: "inventario", label: "Inventario", detail: "Disponibilidad de publicaciones" }] as const;
   function tabHref(value: string) {
     return `/admin/reporte?${new URLSearchParams({ ...filters, tab: value }).toString()}`;
   }
@@ -52,10 +51,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     { title: "Pedidos entregados", value: number.format(period.delivered), detail: `${formatMoney(period.deliveredCents)} · ${period.count ? Math.round(period.delivered / period.count * 100) : 0}% del período` },
   ];
   const states = [{ title: "Esperando pago", value: live.waiting }, { title: "En revisión", value: live.review }, { title: "En distribución", value: live.distribution }, { title: "Despachados / listos para recojo", value: live.dispatched }];
-  return <div className="space-y-7">
-    <WorkspacePageHeading title="Reporte" description="Pedidos, atención e inventario en un solo espacio." actions={<><span className="text-right text-xs leading-5 text-muted-foreground">Actualizado<br />{new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", dateStyle: "short", timeStyle: "short" }).format(new Date(data.asOf))}</span><OrderLiveRefresh finished /></>} />
-    <nav aria-label="Secciones del reporte" className="workspace-dashboard-sections">
-      {tabs.map((item) => <Link key={item.value} id={`dashboard-${item.value}`} href={tabHref(item.value)} scroll={false} prefetch={false} aria-current={tab === item.value ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center border-b-2 px-4 text-sm font-medium transition-colors focus-visible:outline-primary ${tab === item.value ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}><item.Icon className="size-5 shrink-0" aria-hidden="true" /><span className="min-w-0"><span className="block font-semibold">{item.label}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{item.detail}</span></span></Link>)}
+  return <div className="@container space-y-7">
+    <WorkspacePageHeading title="Reporte" description="Pedidos, atención e inventario en un solo espacio." actions={<span className="text-right text-xs leading-5 text-muted-foreground">Actualizado<br />{new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", dateStyle: "short", timeStyle: "short" }).format(new Date(data.asOf))}</span>} />
+    <nav aria-label="Secciones del reporte" className="workspace-section-tabs">
+      {tabs.map((item) => (
+        <Link key={item.value} id={`dashboard-${item.value}`} href={tabHref(item.value)} scroll={false} prefetch={false} aria-current={tab === item.value ? "page" : undefined} className="workspace-section-tab">
+          {item.label}
+          <span className="workspace-section-tab-description">{item.detail}</span>
+        </Link>
+      ))}
     </nav>
     <form action="/admin/reporte" className={`workspace-compact-filters grid items-end gap-3 ${tab === "inventario" ? "sm:grid-cols-[minmax(0,20rem)_auto] sm:justify-start" : "sm:grid-cols-2 xl:grid-cols-[minmax(17rem,1.4fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_auto]"}`}>
       <input type="hidden" name="tab" value={tab} />

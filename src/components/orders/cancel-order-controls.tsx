@@ -28,7 +28,7 @@ export function CancelOrderControls({ mode, reference, version, hasPayment = fal
   }
 
   return <div data-order-editing={open || pending ? "true" : undefined}><AlertDialog.Root open={open} onOpenChange={(value, details) => { if (pending) { details.cancel(); return; } if (value && document.querySelector('[data-order-editing="true"]')) { details.cancel(); sileo.warning({ title: "Hay cambios en curso", description: "Finaliza la carga o edición antes de cancelar el pedido." }); return; } setOpen(value); if (!value) setError(""); }}>
-    <AlertDialog.Trigger render={<Button variant="outline" className="h-10 border-destructive/20 text-xs text-destructive" />}>{staff ? "Anular pedido" : "Cancelar pedido"}</AlertDialog.Trigger>
+    <AlertDialog.Trigger render={<Button variant="outline" className="h-11 border-destructive/20 px-4 text-destructive" />}>{staff ? "Anular pedido" : "Cancelar pedido"}</AlertDialog.Trigger>
     <AlertDialog.Portal><AlertDialog.Backdrop className="fixed inset-0 z-40 bg-black/30" /><AlertDialog.Popup className="fixed left-1/2 top-1/2 z-50 w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-white p-6 shadow-xl">
       <AlertDialog.Title className="text-lg font-semibold">{staff ? "Anular pedido" : "Cancelar pedido"}</AlertDialog.Title><AlertDialog.Description className="mt-3 text-sm leading-6 text-muted-foreground">Se cerrará el pedido y las publicaciones volverán al inventario. Esta acción es definitiva.</AlertDialog.Description>
       {hasPayment ? <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-6 text-amber-900">La devolución de depósitos, si corresponde, se coordina por separado con Fondo Editorial.</p> : null}

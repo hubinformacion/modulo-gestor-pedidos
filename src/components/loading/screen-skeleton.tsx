@@ -94,13 +94,15 @@ function PublicLoading({ tracking = false }: { tracking?: boolean }) {
   return (
     <main id="contenido" className="public-order-surface mx-auto w-full max-w-[88rem] px-4 py-6 sm:px-8 sm:py-8">
       <LoadingRegion label={tracking ? "Cargando seguimiento del pedido" : "Cargando publicaciones"}>
-        <div className="mb-5 border-b border-border pb-3 sm:mb-6">
+        <div className={`mb-5 border-b border-border pb-3 sm:mb-6 ${tracking ? "" : "[html[data-fec-embedded=true]_&]:hidden"}`}>
           <div className={`max-w-80 ${tracking ? "" : "mx-auto"}`}><Bones kind="heading" /></div>
         </div>
-        <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_16rem] min-[1120px]:grid-cols-[8.5rem_minmax(0,1fr)_17.5rem] min-[1120px]:gap-5 min-[1320px]:grid-cols-[10rem_minmax(0,1fr)_19rem] min-[1320px]:gap-6">
-          <div className="min-w-0 rounded-sm border border-border bg-muted/35 min-[900px]:col-span-2 min-[1120px]:col-span-1">
-            <div className="min-[1120px]:hidden"><Bones kind={tracking ? "tabs" : "fourTabs"} /></div>
-            <div className="hidden divide-y divide-border min-[1120px]:block">
+        <div className={`grid min-w-0 items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_16rem] min-[1120px]:gap-5 min-[1320px]:gap-6 ${tracking
+          ? "min-[1120px]:grid-cols-[8.5rem_minmax(0,1fr)_17.5rem] min-[1320px]:grid-cols-[10rem_minmax(0,1fr)_19rem]"
+          : "min-[1120px]:grid-cols-[minmax(0,1fr)_17.5rem] min-[1320px]:grid-cols-[minmax(0,1fr)_19rem] standalone-frame:min-[1120px]:grid-cols-[8.5rem_minmax(0,1fr)_17.5rem] standalone-frame:min-[1320px]:grid-cols-[10rem_minmax(0,1fr)_19rem]"}`}>
+          <div className={`min-w-0 rounded-sm border border-border bg-muted/35 min-[900px]:col-span-2 ${tracking ? "min-[1120px]:col-span-1" : "standalone-frame:min-[1120px]:col-span-1"}`}>
+            <div className={tracking ? "min-[1120px]:hidden" : "standalone-frame:min-[1120px]:hidden"}><Bones kind={tracking ? "tabs" : "fourTabs"} /></div>
+            <div className={`hidden divide-y divide-border ${tracking ? "min-[1120px]:block" : "standalone-frame:min-[1120px]:block"}`}>
               {Array.from({ length: tracking ? 3 : 4 }, (_, index) => <div key={index} className="p-2"><Bones kind="back" /></div>)}
             </div>
           </div>

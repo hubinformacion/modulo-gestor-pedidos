@@ -10,20 +10,20 @@ import { withReadDatabase } from "@/db";
 import { pickupContacts, pickupNotifications } from "@/db/schema";
 import { ImprintBadge } from "@/components/catalog/imprint-badge";
 import { CancelOrderControls } from "@/components/orders/cancel-order-controls";
-import { OrderLiveRefresh } from "@/components/orders/live-refresh";
 import { AttachmentPreview } from "@/components/orders/management/attachment-preview";
 import { AttentionTabs } from "@/components/orders/management/attention-tabs";
 import { InternalNoteComposer } from "@/components/orders/management/internal-note-composer";
 import { AssignmentControls, DispatchControls, PaymentReview } from "@/components/orders/management/order-controls";
 import { StatusBadge } from "@/components/orders/management/status-badge";
 import { TreasuryPaymentNoticeStatus } from "@/components/orders/management/treasury-payment-notice-status";
-import { PurchaseDetail, PurchaseTotals } from "@/components/orders/purchase-detail";
-import { AdminSaleDocuments } from "@/components/orders/sale-documents";
+import { PurchaseDetail } from "@/components/orders/purchase-detail";
+import { AdminSaleDocument } from "@/components/orders/sale-documents";
 import { AuxiliaryPanels } from "@/components/workspace/auxiliary-panels";
 import { SortableTable } from "@/components/workspace/sortable-table";
 import { requirePageAccess } from "@/modules/access/application/session";
 import { canAttendOrders } from "@/modules/access/domain/policy";
 import { orderDetail } from "@/modules/orders/application/queries";
+import { adminSaleDocuments } from "@/modules/orders/data/sale-documents";
 import { listTreasuryPaymentNoticeStatuses } from "@/modules/orders/data/treasury-payment-notices";
 import { centsToDecimal, formatMoney, toCents } from "@/modules/orders/domain/money";
 import { formatOrderNumber } from "@/modules/orders/domain/number";
@@ -111,7 +111,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     : order.assignedTo ? 1 : 0;
   const current = !closed && !order.assignedTo ? 0 : progress;
 
-  const [supportContacts, supportNotice, treasuryNotices] = await Promise.all([
+  const [supportContacts, supportNotice, treasuryNotices, saleDocuments] = await Promise.all([
     canDispatch && !delivery ? withReadDatabase((db) => db.select({ id: pickupContacts.id, name: pickupContacts.name })
       .from(pickupContacts).where(eq(pickupContacts.status, "ACTIVO")).orderBy(asc(pickupContacts.name))) : [],
     order.pickupContactName ? withReadDatabase(async (db) => {
@@ -120,6 +120,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       return notice;
     }) : undefined,
     listTreasuryPaymentNoticeStatuses(order.id),
+    adminSaleDocuments(order.id, actor),
   ]);
 
   const assignedLabel = order.assignedName || (order.assignedTo ? "Gestor asignado" : "Por asignar");
@@ -128,12 +129,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const canCancel = mine && (order.orderStatus === "PENDIENTE_PAGO" || order.orderStatus === "EN_PREPARACION");
   const deliveryAddressParts = [order.deliveryDistrict, order.deliveryProvince, order.deliveryDepartment].filter(Boolean);
   const canReview = mine && order.orderStatus === "PENDIENTE_PAGO";
-  const paymentInstruction = closed ? "Consulta los comprobantes registrados."
-    : order.isComplimentary ? "Este pedido se registró sin costo. Registra el número cuando Tesorería confirme la emisión."
-    : !mine ? waitingForManager
-    : allVerified ? "Los pagos están verificados. Registra el número de comprobante cuando Tesorería confirme la emisión."
-    : applicable.some(({ status }) => status === "EN_REVISION") ? "Abre el comprobante reciente y verifica el importe del sello correspondiente."
-    : "Espera los comprobantes del comprador para verificar los depósitos.";
+  const invoice = Boolean(order.billingRuc);
+  const fiscalLabel = invoice ? "Factura" : "Boleta";
+  const paymentInstruction = cancelled ? "Consulta los comprobantes registrados antes de la anulación."
+    : !mine && !closed ? waitingForManager
+    : order.isComplimentary || allVerified ? "Consulta el aviso a Tesorería y la emisión de cada sello."
+    : "Revisa el comprobante más reciente de cada sello antes de verificar el pago.";
   const deliveryInstruction = delivered ? "La entrega quedó confirmada."
     : cancelled ? "La entrega quedó cancelada."
     : canDeliver ? delivery ? "Confirma la entrega cuando el comprador reciba las publicaciones." : "Confirma la entrega cuando el comprador recoja las publicaciones."
@@ -153,16 +154,18 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   }
 
   function receiptRow(file: (typeof receipts)[number]) {
-    return <li key={file.id} className="min-w-0 py-2 first:pt-0">
-      <div className="mb-2 flex items-start gap-2">
-        <FileText aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <div className="min-w-0">
-          <a href={file.driveViewUrl} target="_blank" rel="noopener noreferrer" className="break-words text-sm font-medium text-primary underline-offset-4 hover:underline">{file.fileName}</a>
-          <p className="mt-0.5 text-xs text-muted-foreground">{dateFormat.format(file.uploadedAt)}</p>
+    return (
+      <li key={file.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <FileText aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <a href={file.driveViewUrl} target="_blank" rel="noopener noreferrer" className="wrap-anywhere text-sm font-medium text-primary underline-offset-4 hover:underline">{file.fileName}</a>
+            <p className="text-xs leading-5 text-muted-foreground">{dateFormat.format(file.uploadedAt)}</p>
+          </div>
         </div>
-      </div>
-      <AttachmentPreview kind="comprobante" orderId={order.id} fileId={file.id} name={file.fileName} mimeType={file.mimeType} />
-    </li>;
+        <AttachmentPreview kind="comprobante" orderId={order.id} fileId={file.id} name={file.fileName} mimeType={file.mimeType} />
+      </li>
+    );
   }
 
   const showDeliverySummary = deliveryFacts.length > 0 || Boolean(order.shippingTrackingUrl);
@@ -176,10 +179,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     couponCode: order.couponCode,
   };
   const panels = [
-    <StepLayout key="attention" label="Contexto de la compra" context={
+    <StepLayout key="attention" label="Datos del comprador" context={
       <>
-        <PurchaseTotals {...purchaseTotals} />
-        <section aria-labelledby="order-customer" className={sectionClass}>
+        <section aria-labelledby="order-customer" className="min-w-0">
           <h3 id="order-customer" className="text-sm font-semibold">Comprador</h3>
           <p className="mb-3 mt-1 text-xs text-muted-foreground">{order.customerType === "comunidad_continental" ? "Comunidad Continental" : "Público general"}</p>
           <Facts rows={[
@@ -213,51 +215,52 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {canCancel ? <CancelOrderControls mode="gestor" reference={order.id} version={version} hasPayment={receipts.length > 0} /> : null}
         </div> : null}
       </section>
-      <PurchaseDetail items={items} />
+      <PurchaseDetail items={items} totals={purchaseTotals} />
     </StepLayout>,
 
-    <div key="payments" className="grid min-w-0 gap-6">
+    <div key="payments" className="grid min-w-0 gap-4">
       <StepHeading title="Pagos del pedido" instruction={paymentInstruction} />
       {applicable.map(({ imprint, status, amount, files, reason }) => {
-        const notice = treasuryNotices.find((item) => item.publisherImprint === imprint);
         const latest = files[0];
         const review = canReview && status === "EN_REVISION" && latest;
+        const issuance = saleDocuments.issuances.find((item) => item.publisherImprint === imprint);
+        const notice = treasuryNotices.find((item) => item.publisherImprint === imprint);
         return (
-          <section key={imprint} aria-label={`Pago de ${imprintNames[imprint]}`} className="min-w-0 border-t border-border pt-4">
-            <StepLayout label={`Comprobantes de ${imprintNames[imprint]}`} context={latest ? (
-              <>
-                <section aria-labelledby={`latest-receipt-${imprint}`}>
-                  <h4 id={`latest-receipt-${imprint}`} className="mb-3 text-sm font-semibold">Comprobante más reciente</h4>
-                  <ul>{receiptRow(latest)}</ul>
-                </section>
-                {files.length > 1 ? <details className="border-t border-border pt-2">
-                  <summary className="cursor-pointer text-xs font-medium text-primary">Otros comprobantes ({files.length - 1})</summary>
-                  <ul className="mt-2 divide-y divide-border">{files.slice(1).map((file) => receiptRow(file))}</ul>
-                </details> : null}
-              </>
-            ) : undefined}>
-              <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
-                <h3 className="flex flex-wrap items-center gap-2">
-                  <ImprintBadge imprint={imprint} />
-                  {order.isComplimentary ? <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-primary">Sin costo</span> : <StatusBadge status={status} />}
-                </h3>
-                <dl className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <dt className="text-xs text-muted-foreground">Importe</dt>
-                  <dd className="text-base font-semibold tabular-nums">{formatMoney(toCents(amount))}</dd>
-                </dl>
+          <section key={imprint} aria-label={`Pago de ${imprintNames[imprint]}`} className="min-w-0 rounded-[4px] border border-border">
+            <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-border bg-muted/50 px-4 py-3 sm:px-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3><ImprintBadge imprint={imprint} /></h3>
+                {order.isComplimentary ? <span className="rounded-[4px] bg-secondary px-2 py-1 text-xs font-medium text-primary">Sin costo</span> : <StatusBadge status={status} />}
               </div>
-              {review && !order.isComplimentary ? <section aria-labelledby={`payment-review-${imprint}`} className={sectionClass}>
-                <h4 id={`payment-review-${imprint}`} className="mb-3 text-sm font-semibold">Revisar pago</h4>
-                <PaymentReview id={order.id} imprint={imprint} receiptId={review.id} />
-              </section> : null}
-              {reason ? <p className="rounded-[4px] bg-rose-50 px-3 py-2 text-sm leading-5 text-rose-800"><span className="font-medium">Motivo de rechazo:</span> {reason}</p> : null}
-              {!latest ? <p className="text-sm text-muted-foreground">{order.isComplimentary ? "La distribución gratuita no requiere un voucher." : "El comprador aún no adjunta un comprobante."}</p> : null}
-              <TreasuryPaymentNoticeStatus notice={notice} cancelled={cancelled} />
-            </StepLayout>
+              <dl className="flex items-baseline gap-2">
+                <dt className="text-xs text-muted-foreground">Importe</dt>
+                <dd className="text-base font-semibold tabular-nums">{formatMoney(toCents(amount))}</dd>
+              </dl>
+            </header>
+            <div className="grid min-w-0 @min-[39rem]/order:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <section aria-labelledby={`latest-receipt-${imprint}`} className="grid min-w-0 content-start gap-3 p-4 sm:px-5">
+                <h4 id={`latest-receipt-${imprint}`} className="text-sm font-semibold">Comprobante del comprador</h4>
+                {latest ? <ul className="rounded-[4px] border border-border">{receiptRow(latest)}</ul>
+                  : <p className="text-xs leading-5 text-muted-foreground">{order.isComplimentary ? "Este pedido no requiere un comprobante de depósito." : "El comprador aún no adjunta un comprobante."}</p>}
+                {review && !order.isComplimentary ? <PaymentReview id={order.id} imprint={imprint} receiptId={review.id} /> : null}
+                {reason ? <p className="wrap-anywhere rounded-[4px] bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-800"><span className="font-medium">Motivo de rechazo:</span> {reason}</p> : null}
+                {files.length > 1 ? (
+                  <details className="min-w-0">
+                    <summary className="cursor-pointer py-2 text-xs font-medium text-primary">Otros comprobantes ({files.length - 1})</summary>
+                    <ul className="divide-y divide-border rounded-[4px] border border-border">{files.slice(1).map(receiptRow)}</ul>
+                  </details>
+                ) : null}
+              </section>
+              <section aria-labelledby={`fiscal-document-${imprint}`} className="grid min-w-0 content-start gap-3 border-t border-border p-4 sm:px-5 @min-[39rem]/order:border-l @min-[39rem]/order:border-t-0">
+                <h4 id={`fiscal-document-${imprint}`} className="text-sm font-semibold">{fiscalLabel}</h4>
+                {issuance ? <AdminSaleDocument issuance={issuance} documents={saleDocuments.documents} confirmedIds={saleDocuments.confirmedIds} canEdit={saleDocuments.canEdit} invoice={invoice} />
+                  : <p className="text-xs leading-5 text-muted-foreground">{cancelled ? "Sin emisión registrada." : "El registro del número se habilita al verificar el pago."}</p>}
+                <TreasuryPaymentNoticeStatus notice={notice} cancelled={cancelled} />
+              </section>
+            </div>
           </section>
         );
       })}
-      <AdminSaleDocuments orderId={order.id} actor={actor} invoice={Boolean(order.billingRuc)} />
     </div>,
 
     <StepLayout key="distribution" label="Destino y destinatario" context={
@@ -369,7 +372,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   </ol> : <p className="text-sm text-muted-foreground">Todavía no hay actividad registrada.</p>;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[92rem] space-y-6">
+    <div data-order-refresh-finished={closed ? "true" : undefined} className="mx-auto w-full min-w-0 max-w-[92rem] space-y-6">
       <header>
         <Link href="/admin/pedidos" className={`mb-3 ${linkClass}`}><ArrowLeft aria-hidden="true" className="size-4" /> Pedidos</Link>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -385,7 +388,6 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               Seguimiento <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </Link>
             <AuxiliaryPanels notes={notesPanel} history={historyPanel} notesCount={notes.length} historyCount={activity.length} />
-            <OrderLiveRefresh finished={closed} />
           </div>
         </div>
         {cancelled && order.cancellationReason ? <p className="mt-3 break-words rounded-md bg-rose-50 px-3 py-2 text-sm leading-5 text-rose-800">Motivo de la cancelación: {order.cancellationReason}</p> : null}

@@ -56,7 +56,7 @@ export function emailShell({ title, logoCid, content, showModule = true }: { tit
           </tr></table>
         </td></tr>
         <tr><td class="mail-pad" bgcolor="#fafafa" style="padding:28px 32px;border-bottom:1px solid ${border};background:#fafafa">
-          ${showModule ? `<p style="margin:0 0 6px;color:${primary};font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Módulo de Pedidos</p>` : ""}
+          ${showModule ? `<p style="margin:0 0 6px;color:${primary};font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Publicaciones</p>` : ""}
           <h1 style="margin:0;color:${text};font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.02em">${escapeHtml(title)}</h1>
         </td></tr>
         <tr><td class="mail-pad" style="padding:28px 32px 32px;color:${text};font-size:14px;line-height:1.6">${content}</td></tr>

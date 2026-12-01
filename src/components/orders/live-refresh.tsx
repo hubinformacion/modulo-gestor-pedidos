@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/shared/utils/cn";
 
 // Manual/focus refresh only: idle tabs must not keep Neon compute awake.
-export function OrderLiveRefresh({ finished = false }: { finished?: boolean }) {
+export function OrderLiveRefresh({ finished = false, className }: { finished?: boolean; className?: string }) {
   const router = useRouter();
   const [blocked, setBlocked] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -23,7 +24,7 @@ export function OrderLiveRefresh({ finished = false }: { finished?: boolean }) {
     if (finished) return;
     lastRefresh.current = Date.now();
     function refresh() {
-      if (refreshing.current || document.visibilityState !== "visible" || Date.now() - lastRefresh.current < 60_000 || document.querySelector('[data-order-editing="true"]') || document.activeElement?.closest("input,textarea,select")) return;
+      if (refreshing.current || document.visibilityState !== "visible" || Date.now() - lastRefresh.current < 60_000 || document.querySelector('[data-order-editing="true"], [data-order-refresh-finished="true"]') || document.activeElement?.closest("input,textarea,select")) return;
       refreshing.current = true;
       lastRefresh.current = Date.now();
       startTransition(() => router.refresh());
@@ -33,7 +34,7 @@ export function OrderLiveRefresh({ finished = false }: { finished?: boolean }) {
     return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
   }, [finished, router]);
   const label = pending ? "Actualizando datos…" : blocked ? "Finaliza la carga o edición antes de actualizar" : "Actualizar datos";
-  return <Button type="button" variant="outline" size="icon" className="size-10 cursor-pointer text-primary" aria-label={label} title={label} aria-busy={pending} disabled={pending || blocked} onClick={() => {
+  return <Button type="button" variant="outline" size="icon" className={cn("size-10 cursor-pointer text-primary", className)} aria-label={label} title={label} aria-busy={pending} disabled={pending || blocked} onClick={() => {
     if (refreshing.current || document.querySelector('[data-order-editing="true"]')) return;
     refreshing.current = true;
     lastRefresh.current = Date.now();

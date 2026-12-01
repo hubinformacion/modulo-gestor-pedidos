@@ -15,7 +15,6 @@ import { Field, SelectField } from "@/components/ui/form-fields";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/shared/utils/cn";
 import { StatusBadge } from "@/components/orders/management/status-badge";
-import { OrderLiveRefresh } from "@/components/orders/live-refresh";
 
 export const metadata: Metadata = { title: "Atención de pedidos" };
 const dateFormat = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
@@ -33,10 +32,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     <div className="@container/inbox min-w-0">
       <WorkspacePageHeading title="Pedidos" description="Revisa los pedidos y gestiona su atención hasta la entrega." actions={<>
         <span className="text-xs text-muted-foreground tabular-nums">{total} {total === 1 ? "pedido" : "pedidos"}</span>
-        <OrderLiveRefresh />
         {canAttendOrders(actor) ? (
           <Link href="/admin/pedidos/nuevo" prefetch={false} className={cn(buttonVariants(), "min-h-11 px-3 sm:min-h-9")}>
-            <Plus aria-hidden="true" />Nuevo pedido
+            <Plus aria-hidden="true" />Pedido gratuito
           </Link>
         ) : null}
       </>} />
