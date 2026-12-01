@@ -4,7 +4,6 @@ import { WorkspacePageHeading } from "@/components/workspace/page-heading";
 import { ServerSortHeader } from "@/components/workspace/server-sort-header";
 import { DetailButton } from "@/components/workspace/detail-button";
 import type { Metadata } from "next";
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { listOrders } from "@/modules/orders/application/queries";
 import { filterSchema, orderLabels } from "@/modules/orders/domain/management";
@@ -12,10 +11,12 @@ import { requirePageAccess } from "@/modules/access/application/session";
 import { canAttendOrders } from "@/modules/access/domain/policy";
 import { formatMoney, toCents } from "@/modules/orders/domain/money";
 import { Field, SelectField } from "@/components/ui/form-fields";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/shared/utils/cn";
+import { Button } from "@/components/ui/button";
+import { ComplimentaryOrderDrawer } from "@/components/orders/admin/complimentary-order-drawer";
 import { StatusBadge } from "@/components/orders/management/status-badge";
+import { createComplimentaryOrderAction, loadComplimentaryOrderFormAction } from "./complimentary-actions";
 
+export const maxDuration = 180;
 export const metadata: Metadata = { title: "Atención de pedidos" };
 const dateFormat = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
 const sortFields = [{ label: "Pedido", field: "number" }, { label: "Fecha de solicitud", field: "date" }, { label: "Comprador", field: "customer" }, { label: "Tipo de comprador", field: "audience" }, { label: "Gestor", field: "manager" }, { label: "Entrega", field: "delivery" }, { label: "Estado", field: "status" }, { label: "Importe", field: "amount" }];
@@ -33,9 +34,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <WorkspacePageHeading title="Pedidos" description="Revisa los pedidos y gestiona su atención hasta la entrega." actions={<>
         <span className="text-xs text-muted-foreground tabular-nums">{total} {total === 1 ? "pedido" : "pedidos"}</span>
         {canAttendOrders(actor) ? (
-          <Link href="/admin/pedidos/nuevo" prefetch={false} className={cn(buttonVariants(), "min-h-11 px-3 sm:min-h-9")}>
-            <Plus aria-hidden="true" />Pedido gratuito
-          </Link>
+          <ComplimentaryOrderDrawer loadForm={loadComplimentaryOrderFormAction} createOrder={createComplimentaryOrderAction} />
         ) : null}
       </>} />
       <form action="/admin/pedidos" method="get" className="my-5 grid min-w-0 items-end gap-3 border-y border-border py-4 @min-[35rem]/inbox:grid-cols-2 @min-[52rem]/inbox:grid-cols-[minmax(0,1fr)_minmax(9rem,.5fr)_minmax(10rem,.6fr)_auto]">

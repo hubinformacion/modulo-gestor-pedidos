@@ -102,8 +102,7 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
   const inSettings = pathname === settingsRoot || pathname.startsWith(`${settingsRoot}/`);
   const current = items.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)) ?? (inSettings ? settings[0] : items[0]);
   const detail = pathname.startsWith(`${current.href}/`);
-  const creatingOrder = pathname === "/admin/pedidos/nuevo";
-  const showRefresh = (pathname === "/admin/pedidos" || (current.href === "/admin/pedidos" && detail && !creatingOrder)) || pathname === "/admin/reporte";
+  const showRefresh = current.href === "/admin/pedidos" || pathname === "/admin/reporte";
   const activeGroup = groups.find((group) => group.items.some((item) => item.href === current.href))?.id;
   const [menu, setMenu] = useState<{ activeGroup?: GroupId; open: GroupId[] }>({ activeGroup, open: activeGroup ? [activeGroup] : [] });
   if (menu.activeGroup !== activeGroup) {
@@ -222,7 +221,7 @@ export function WorkspaceShell({ profile, children }: { profile: Profile; childr
             <ChevronRight aria-hidden="true" />
             {inSettings ? <><span>Configuración</span><ChevronRight aria-hidden="true" /></> : null}
             {detail ? <Link href={current.href}>{current.label}</Link> : <span aria-current="page">{current.label}</span>}
-            {detail ? <><ChevronRight aria-hidden="true" /><span aria-current="page">{creatingOrder ? "Pedido gratuito" : "Detalle"}</span></> : null}
+            {detail ? <><ChevronRight aria-hidden="true" /><span aria-current="page">Detalle</span></> : null}
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             {showRefresh ? <OrderLiveRefresh key={pathname} className="size-11 sm:size-9" finished={pathname === "/admin/reporte"} /> : null}
