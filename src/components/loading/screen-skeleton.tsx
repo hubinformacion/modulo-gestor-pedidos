@@ -8,7 +8,7 @@ const patterns = {
   fiveTabs: { height: 56, bones: [[12, 14, 155, 26, 5], [192, 14, 155, 26, 5], [372, 14, 135, 26, 5], [532, 14, 180, 26, 5], [742, 14, 140, 26, 5]] },
   inventoryTable: { height: 554, bones: [[0, 0, 1120, 48, 0, true], ...Array.from({ length: 9 }, (_, i) => [12 + i * 123, 18, 90, 11, 3]), ...Array.from({ length: 5 }, (_, i) => [[12, 85 + i * 100, 90, 12, 3], [135, 76 + i * 100, 180, 16, 4], [350, 85 + i * 100, 120, 13, 3], [505, 78 + i * 100, 100, 25, 6], [640, 85 + i * 100, 70, 13, 3], [745, 85 + i * 100, 70, 13, 3], [845, 85 + i * 100, 40, 13, 3], [910, 78 + i * 100, 70, 25, 6], [1005, 75 + i * 100, 95, 32, 7]]).flat()] },
   loginMark: { height: 32, bones: [[0, 0, 600, 32, 4]] },
-  loginHeading: { height: 172, bones: [[145, 0, 310, 28, 4], [32, 49, 340, 12, 3], [32, 76, 520, 12, 3], [32, 103, 420, 12, 3], [32, 130, 445, 12, 3], [32, 157, 460, 12, 3]] },
+  loginHeading: { height: 68, bones: [[145, 1, 310, 28, 4], [108, 48, 384, 12, 3]] },
   heading: { height: 62, bones: [[0, 0, 280, 29, 4], [0, 43, 480, 12, 3]] },
   field: { height: 64, bones: [[0, 0, 170, 9, 3], [0, 21, 600, 43, 8]] },
   action: { height: 40, bones: [[0, 0, 600, 40, 8]] },
@@ -133,7 +133,7 @@ export function PublicationSkeleton() {
   return <PublicLoading />;
 }
 export function LoginSkeleton({ checking = false }: { checking?: boolean }) {
-  return <main id="contenido" className="login-surface"><div className="login-card"><LoadingRegion label={checking ? "Comprobando acceso" : "Cargando inicio de sesión"}><div className="login-brand"><div className="w-8"><Bones kind="loginMark" /></div><div className="w-28"><Bones kind="back" /></div></div><div className="mt-7"><Bones kind="loginHeading" /></div><div className="mt-8"><Bones kind="action" /></div><div className="login-access-note"><div className="w-3/4"><Bones kind="back" /></div></div></LoadingRegion></div></main>;
+  return <main id="contenido" className="login-surface"><div className="login-card"><LoadingRegion label={checking ? "Comprobando acceso" : "Cargando inicio de sesión"}><div className="login-brand"><div className="w-8"><Bones kind="loginMark" /></div><div className="w-28"><Bones kind="back" /></div></div><div className="login-introduction"><Bones kind="loginHeading" /></div><div className="mt-5"><Bones kind="action" /></div><div className="login-access-note"><div className="w-1/2"><Bones kind="back" /></div></div></LoadingRegion></div></main>;
 }
 
 export function DiscountsSkeleton({ coupons = false }: { coupons?: boolean }) {
