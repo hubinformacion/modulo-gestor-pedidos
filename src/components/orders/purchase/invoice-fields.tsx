@@ -8,7 +8,7 @@ export function InvoiceFields({ buyer, delivery, errors, onChange, staffRegistra
   const shippingAddress = [delivery.address, location?.district.name, location?.province.name, location?.department.name].filter(Boolean).join(", ");
   function set<K extends keyof BuyerDraft>(key: K, value: BuyerDraft[K]) { onChange({ ...buyer, [key]: value }); }
   return <section className={staffRegistration ? "border-t border-border p-4 sm:p-5" : "rounded-sm border border-border bg-white p-5"} aria-labelledby="invoice-title">
-    {staffRegistration ? <h2 id="invoice-title" className="text-base font-semibold">Comprobante de pago</h2> : <>
+    {staffRegistration ? <h3 id="invoice-title" className="text-sm font-semibold">Comprobante de pago</h3> : <>
       <h3 id="invoice-title" className="flex items-center gap-2 text-sm font-semibold"><ReceiptText className="size-4 text-primary" aria-hidden="true" />Comprobante de compra</h3>
       <p className="mt-2 text-xs leading-6 text-muted-foreground">Elige el documento que necesitas recibir.</p>
     </>}
