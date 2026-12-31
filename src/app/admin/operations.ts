@@ -38,7 +38,10 @@ function code(error: unknown): string | undefined {
   if ("code" in error && typeof error.code === "string") return error.code;
   if ("cause" in error) return code(error.cause);
 }
-function failure(error: unknown): ActionResult {
+function failure(error: unknown, operation: string): ActionResult {
+  const expected = error instanceof AccessError || error instanceof OperationError || error instanceof PickupEvidenceError
+    || ["23505", "23503"].includes(code(error) ?? "");
+  if (!expected) reportServerError(operation, error);
   return { success: false, message: error instanceof AccessError ? error.message : (error instanceof OperationError || error instanceof PickupEvidenceError) ? error.message : code(error) === "23505" ? "Ese código de inventario ya existe." : code(error) === "23503" ? "La publicación tiene pedidos asociados. Desactívala para conservar el historial." : "No se pudo guardar. Actualiza la página e intenta nuevamente." };
 }
 
@@ -62,7 +65,7 @@ export async function reviewPaymentAction(input: unknown): Promise<ActionResult>
     revalidatePath("/admin/pedidos", "layout");
     revalidatePath(`/seguimiento/${outcome.token}`);
     return { success: true, ...(mailWarning ? { mailWarning } : {}), message: parsed.data.decision === "VERIFICADO" ? "Pago verificado." : "Pago rechazado. El comprador puede enviar un comprobante nuevo para este sello." };
-  } catch (error) { return failure(error); }
+  } catch (error) { return failure(error, "payment.review.failed"); }
 }
 
 export async function uploadPickupEvidenceAction(input: unknown): Promise<{ success: true; evidenceId: string } | { success: false; message: string }> {
@@ -103,8 +106,7 @@ export async function dispatchOrderAction(input: unknown): Promise<ActionResult>
     revalidatePath("/admin/pedidos", "layout"); revalidatePath(`/seguimiento/${token}`);
     return { success: true, ...(!mailed || !supportMailed ? { mailWarning: "El cambio quedó guardado, pero no se pudo enviar el aviso por correo. No se reintentará automáticamente; consulta el detalle en la plataforma." } : {}), message: parsed.data.status === "DESPACHADO" ? "Pedido despachado." : "Pedido entregado." };
   } catch (error) {
-    if (!(error instanceof AccessError) && !(error instanceof OperationError) && !(error instanceof PickupEvidenceError)) reportServerError("dispatch.failed", error);
-    return failure(error);
+    return failure(error, "dispatch.failed");
   }
 }
 
@@ -119,7 +121,7 @@ export async function saveBookAction(input: unknown): Promise<ActionResult> {
     });
     revalidatePath("/admin/inventario"); revalidatePath("/pedido");
     return { success: true, message: parsed.data.id ? "Publicación actualizada." : "Publicación creada." };
-  } catch (error) { return failure(error); }
+  } catch (error) { return failure(error, "book.save.failed"); }
 }
 
 export async function deleteBookAction(input: unknown): Promise<ActionResult> {
@@ -133,7 +135,7 @@ export async function deleteBookAction(input: unknown): Promise<ActionResult> {
     });
     revalidatePath("/admin/inventario"); revalidatePath("/pedido");
     return { success: true, message: "Publicación eliminada." };
-  } catch (error) { return failure(error); }
+  } catch (error) { return failure(error, "book.delete.failed"); }
 }
 
 
@@ -148,7 +150,7 @@ export async function assignOrderAction(input: unknown): Promise<ActionResult> {
     });
     revalidatePath("/admin/pedidos", "layout"); revalidatePath(`/seguimiento/${outcome.token}`);
     return { success: true, message: parsed.data.operation === "claim" ? "El pedido quedó asignado." : "Pedido disponible para otro gestor." };
-  } catch (error) { return failure(error); }
+  } catch (error) { return failure(error, "order.assign.failed"); }
 }
 
 export async function addInternalNoteAction(input: unknown): Promise<ActionResult> {
@@ -162,7 +164,7 @@ export async function addInternalNoteAction(input: unknown): Promise<ActionResul
     });
     revalidatePath(`/admin/pedidos/${parsed.data.id}`);
     return { success: true, message: "Nota interna guardada." };
-  } catch (error) { return failure(error); }
+  } catch (error) { return failure(error, "order.note.failed"); }
 }
 
 export async function annulOrderAction(input: unknown): Promise<ActionResult> {

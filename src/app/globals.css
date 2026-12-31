@@ -243,11 +243,6 @@ html[data-fec-embedded="true"] .public-order-surface { max-width: none; padding-
 .app-calendar .rdp-today:not(.rdp-selected) .rdp-day_button { background: var(--secondary); color: var(--primary); }
 .app-calendar .rdp-day_button:hover { background: var(--secondary); color: var(--primary); }
 .app-calendar .rdp-weekday { font-size: 12px; color: var(--muted-foreground); font-weight: 500; }
-.detail-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; }
-.detail-card-icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid #e7d9f2; border-radius: var(--radius-lg); background: #f8f2fd; color: var(--primary); }
-.detail-card-icon svg { width: 18px; height: 18px; stroke-width: 1.6; }
-.detail-card-heading :is(h2,h3) { font-size: 14px; font-weight: 650; }
-.detail-card-heading p { margin-top: 5px; font-size: 12px; line-height: 1.7; color: var(--muted-foreground); }
 .login-surface { display: grid; min-height: 100svh; place-items: center; padding: 24px 16px; background: var(--muted); }
 .login-card { width: 100%; max-width: 430px; padding: 28px; border: 1px solid var(--border); border-top-color: var(--primary); border-radius: var(--radius-lg); background: var(--background); }
 .login-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }

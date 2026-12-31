@@ -44,6 +44,7 @@ async function changeAccess(input: unknown, operation: "add" | "remove"): Promis
     if (result.success) { revalidatePath("/admin/configuracion/accesos"); after(async () => { try { await synchronizeDriveReaders(); } catch (error) { reportServerError("drive.readers.pending", error); } }); }
     return result;
   } catch (error) {
+    if (!(error instanceof AccessError)) reportServerError("access.change.failed", error);
     return {
       success: false,
       message: error instanceof AccessError ? error.message : "No se pudo guardar el cambio. Intenta nuevamente.",

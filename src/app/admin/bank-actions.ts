@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { withDatabase } from "@/db";
 import { getAuthorizedSession } from "@/modules/access/application/session";
 import { AccessError } from "@/modules/access/domain/policy";
+import { reportServerError } from "@/shared/logging/server-diagnostics";
 import { deleteBank, saveBank } from "@/modules/settings/data/banks";
 import { bankIdSchema, bankFormSchema, bankUpdateSchema, type BankResult } from "@/modules/settings/domain/banks";
 
@@ -40,6 +41,7 @@ async function changeBank(input: unknown, operation: "create" | "update" | "dele
     return result;
   } catch (error) {
     const code = databaseError(error);
+    if (!(error instanceof AccessError) && code !== "23505") reportServerError("bank.change.failed", error);
     return { success: false, message: error instanceof AccessError ? error.message : code === "23505" ? "Ya existe esa cuenta en este banco y sello." : "No se pudo guardar el cambio. Intenta nuevamente." };
   }
 }

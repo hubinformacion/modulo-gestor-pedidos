@@ -1,11 +1,10 @@
 import { withDatabase } from "@/db";
 import { orderActivity, orderNotifications, orders, paymentReceipts, paymentUploads } from "@/db/schema";
-import { readFileFromDrive, reserveDriveFileId, uploadFileToDrive } from "@/integrations/google/drive";
+import { reserveDriveFileId, uploadFileToDrive } from "@/integrations/google/drive";
 import { validateReceipt } from "@/modules/orders/domain/receipt";
-import { maxReceiptBytes, receiptMetadataSchema } from "@/modules/orders/domain/receipt-upload";
+import { receiptMetadataSchema } from "@/modules/orders/domain/receipt-upload";
 import { OrderInputError } from "@/modules/orders/domain/submission";
 import { count, eq } from "drizzle-orm";
-import { createHash } from "node:crypto";
 import "server-only";
 import type { z } from "zod";
 
@@ -63,32 +62,4 @@ async function finalizeReceipt(intent: typeof paymentUploads.$inferSelect, uploa
     const [notification] = notify ? await tx.insert(orderNotifications).values({ orderId: order.id, eventType: "COMPROBANTE_RECIBIDO", publisherImprint: intent.publisherImprint, receiptId: receipt.id, payload: { orderStatus: "PENDIENTE_PAGO", ...(order.orderType === "mixto" ? { scope: "pedido" } : {}) } }).returning({ id: orderNotifications.id }) : [];
     return { id: receipt.id, notificationId: notification?.id ?? null };
   }));
-}
-
-// Internal recovery of a durable intent. Verify the stored size/hash before
-// registering a file already on Drive; never approve a payment or send mail.
-export async function recoverReceiptUpload(uploadId: string) {
-  const current = await withDatabase(async (db) => {
-    const [intent] = await db.select().from(paymentUploads).where(eq(paymentUploads.id, uploadId));
-    if (!intent) throw new OrderInputError("No encontramos el intento de carga.");
-    const [order] = await db.select().from(orders).where(eq(orders.id, intent.orderId));
-    if (!order) throw new OrderInputError("No encontramos el pedido.");
-    const [receipt] = await db.select({ id: paymentReceipts.id }).from(paymentReceipts).where(eq(paymentReceipts.uploadId, uploadId));
-    return { intent, order, receipt };
-  });
-  if (current.receipt) return current.receipt.id;
-  ensureWritable(current.order, current.intent.publisherImprint);
-  const stream = await readFileFromDrive(current.intent.driveFileId);
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of stream) {
-    const bytes = Buffer.from(chunk);
-    size += bytes.length;
-    if (size > maxReceiptBytes || size > current.intent.size) { stream.destroy(); throw new OrderInputError("El archivo guardado no coincide con el intento original."); }
-    chunks.push(bytes);
-  }
-  const bytes = Buffer.concat(chunks);
-  if (size !== current.intent.size || createHash("sha256").update(bytes).digest("hex") !== current.intent.contentHash) throw new OrderInputError("El archivo guardado no coincide con el intento original.");
-  const uploaded = await uploadFileToDrive({ id: current.intent.driveFileId, name: `${current.order.orderNumber}-${current.intent.publisherImprint}-${current.intent.fileName}`, mimeType: current.intent.mimeType, bytes });
-  return (await finalizeReceipt(current.intent, uploaded)).id;
 }

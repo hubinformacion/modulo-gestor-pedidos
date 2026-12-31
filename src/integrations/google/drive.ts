@@ -32,7 +32,7 @@ export async function uploadFileToDrive({ id, name, mimeType, bytes }: { id: str
     return { driveFileId: id, driveViewUrl: response.data.webViewLink ?? `https://drive.google.com/file/d/${id}/view` };
   }, () => stage);
 }
-export async function readFileFromDrive(fileId: string): Promise<Readable> {
+async function readFileFromDrive(fileId: string): Promise<Readable> {
   return retryOnce(async () => {
     const response = await drive({ version: "v3", auth: ownerAuth() }).files.get({ fileId, alt: "media" }, { responseType: "stream", timeout: 20_000, retry: false });
     return response.data as unknown as Readable;

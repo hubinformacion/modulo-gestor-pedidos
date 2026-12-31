@@ -1,4 +1,5 @@
 import { OrderInputError } from "@/modules/orders/domain/submission";
+import { reportServerError } from "@/shared/logging/server-diagnostics";
 import "server-only";
 
 export async function reviewPricing(input: unknown) {
@@ -34,5 +35,7 @@ export async function reviewPricing(input: unknown) {
     if (quote.shippingUnavailable) return { success: false as const, message: "El delivery a esta zona no está disponible. Selecciona recojo u otra dirección válida." };
     assertPayablePublicQuote(quote);
     return { success: true as const, catalog, at, coupon, rates };
-  } catch (error) { return { success: false as const, message: error instanceof OrderInputError ? error.message : "No pudimos actualizar los precios. Reintenta." }; }
+  } catch (error) {
+    if (!(error instanceof OrderInputError)) reportServerError("order.pricing.failed", error);
+    return { success: false as const, message: error instanceof OrderInputError ? error.message : "No pudimos actualizar los precios. Reintenta." }; }
 }
