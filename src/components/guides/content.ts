@@ -119,6 +119,16 @@ export const managerGuide: RoleGuide = {
         "Los cambios operativos envían sus avisos al guardarse. Si falla el aviso a Tesorería, comprueba primero el buzón de envío y coordina manualmente por correo.",
     },
     {
+      question: "¿Qué hago si no salió un correo al comprador?",
+      answer:
+        "Consulta el estado en Correos al comprador, dentro de Atención. Si el último aviso falló, contacta al comprador y compártele su enlace de seguimiento. El siguiente aviso se envía con normalidad.",
+    },
+    {
+      question: "¿Qué hago con los pedidos sin pago?",
+      answer:
+        "Filtra la bandeja por Sin pago hace más de 7 días. Contacta al comprador o toma la atención y anula el pedido con su motivo. La anulación devuelve los ejemplares al inventario.",
+    },
+    {
       question: "¿Cómo veo información reciente?",
       answer:
         "Usa el botón de actualizar de la pantalla. No hay refresco periódico. Guarda los borradores y termina las cargas antes de actualizar.",

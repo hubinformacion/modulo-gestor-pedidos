@@ -9,6 +9,7 @@ import { z } from "zod";
 import { withReadDatabase } from "@/db";
 import { pickupContacts, pickupNotifications } from "@/db/schema";
 import { ImprintBadge } from "@/components/catalog/imprint-badge";
+import { BuyerMailStatus } from "@/components/orders/management/buyer-mail-status";
 import { CancelOrderControls } from "@/components/orders/cancel-order-controls";
 import { AttachmentPreview } from "@/components/orders/management/attachment-preview";
 import { AttentionTabs } from "@/components/orders/management/attention-tabs";
@@ -23,6 +24,9 @@ import { SortableTable } from "@/components/workspace/sortable-table";
 import { requirePageAccess } from "@/modules/access/application/session";
 import { canAttendOrders } from "@/modules/access/domain/policy";
 import { orderDetail } from "@/modules/orders/application/queries";
+import { listBuyerMails } from "@/modules/orders/data/buyer-mails";
+import { latestMailFailed } from "@/modules/orders/domain/buyer-mail";
+import { isUnpaidOverdue, unpaidAfterDays } from "@/modules/orders/domain/unpaid";
 import { adminSaleDocuments } from "@/modules/orders/data/sale-documents";
 import { listTreasuryPaymentNoticeStatuses } from "@/modules/orders/data/treasury-payment-notices";
 import { centsToDecimal, formatMoney, toCents } from "@/modules/orders/domain/money";
@@ -136,7 +140,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           : 0;
   const current = !closed && !order.assignedTo ? 0 : progress;
 
-  const [supportContacts, supportNotice, treasuryNotices, saleDocuments] = await Promise.all([
+  const [supportContacts, supportNotice, treasuryNotices, saleDocuments, buyerMails] = await Promise.all([
     canDispatch && !delivery
       ? withReadDatabase((db) =>
           db
@@ -158,7 +162,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       : undefined,
     listTreasuryPaymentNoticeStatuses(order.id),
     adminSaleDocuments(order.id, actor),
+    listBuyerMails(order.id),
   ]);
+  const unpaidOverdue = isUnpaidOverdue(order);
+  const heldUnits = items.reduce((sum, item) => sum + item.quantity, 0);
 
   const assignedLabel = order.assignedName || (order.assignedTo ? "Gestor asignado" : "Por asignar");
   const waitingForManager = !canAttend
@@ -287,6 +294,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               />
             </section>
           ) : null}
+          <BuyerMailStatus mails={buyerMails} />
         </>
       }
     >
@@ -697,6 +705,18 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         {cancelled && order.cancellationReason ? (
           <p className="mt-3 break-words rounded-md bg-rose-50 px-3 py-2 text-sm leading-5 text-rose-800">
             Motivo de la cancelación: {order.cancellationReason}
+          </p>
+        ) : null}
+        {latestMailFailed(buyerMails) ? (
+          <p className="mt-3 rounded-[4px] bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-900">
+            El último correo no llegó a enviarse. Contacta al comprador y compártele su enlace de seguimiento.
+          </p>
+        ) : null}
+        {unpaidOverdue ? (
+          <p className="mt-3 rounded-[4px] bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-900">
+            Lleva más de {unpaidAfterDays} días sin pago y retiene {heldUnits}{" "}
+            {heldUnits === 1 ? "ejemplar" : "ejemplares"}. Contacta al comprador o anula el pedido desde Atención para
+            devolver el stock.
           </p>
         ) : null}
       </header>

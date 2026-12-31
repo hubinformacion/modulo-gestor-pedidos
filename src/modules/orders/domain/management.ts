@@ -59,7 +59,9 @@ export const filterSchema = z.object({
   sort: z.enum(["number", "customer", "manager", "delivery", "status", "amount", "date", "audience"]).catch("date"),
   dir: z.enum(["asc", "desc"]).catch("desc"),
   q: z.string().trim().max(120).catch(""),
-  status: z.enum(["", "PENDIENTE_PAGO", "EN_PREPARACION", "DESPACHADO", "ENTREGADO", "CANCELADO"]).catch(""),
+  status: z
+    .enum(["", "SIN_PAGO", "PENDIENTE_PAGO", "EN_PREPARACION", "DESPACHADO", "ENTREGADO", "CANCELADO"])
+    .catch(""),
   owner: z.enum(["all", "mine", "unassigned"]).catch("all"),
   page: z.coerce.number().int().min(1).max(100000).catch(1),
 });

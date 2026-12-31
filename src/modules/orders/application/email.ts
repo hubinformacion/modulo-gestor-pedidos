@@ -10,7 +10,7 @@ import { reportServerError, safeErrorDetails } from "@/shared/logging/server-dia
 import { getTrackedOrder } from "@/modules/orders/data/tracking";
 import { readSaleBatch, saleDocumentBytes } from "@/modules/orders/application/sale-documents";
 import { StaleDocumentBatch } from "@/modules/orders/domain/sale-documents";
-import { and, desc, eq, ne, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import "server-only";
 import { getMailProvider } from "@/shared/config/mail";
@@ -151,10 +151,9 @@ export async function deliverOrderEmail(token: string, notificationId: string | 
       getMailProvider() === "gmail" &&
       claim.event &&
       claim.event.eventType !== "COMPROBANTE_RECIBIDO" &&
-      tracking.emailMessageId &&
-      !(await synchronizeOrderThread(token))
+      tracking.emailMessageId
     )
-      throw new Error("GMAIL_THREAD_UNAVAILABLE");
+      await synchronizeOrderThread(token); // On failure the sender starts a new conversation.
     const current = await getTrackedOrder(token);
     if (!current) throw new Error("ORDER_UNAVAILABLE");
     const event = claim.event;
@@ -180,7 +179,13 @@ export async function deliverOrderEmail(token: string, notificationId: string | 
             .update(orderNotifications)
             .set({ ...audit, gmailMessageId: sent.id })
             .where(eq(orderNotifications.id, event.id));
-        else
+        // The first message never reached Gmail: later replies follow this one.
+        if (event && sent.provider === "gmail" && event.eventType !== "COMPROBANTE_RECIBIDO")
+          await tx
+            .update(orderEmails)
+            .set({ gmailMessageId: sent.id, gmailThreadId: sent.threadId, headersVerified: false })
+            .where(and(eq(orderEmails.orderId, current.order.id), isNull(orderEmails.gmailMessageId)));
+        if (!event)
           await tx
             .update(orderEmails)
             .set({

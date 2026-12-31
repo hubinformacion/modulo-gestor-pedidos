@@ -12,13 +12,44 @@ import {
 import type { AuthorizedActor } from "@/modules/access/domain/policy";
 import { resolveOrderLocation } from "@/modules/orders/data/location";
 import { filterSchema } from "@/modules/orders/domain/management";
-import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
+import { unpaidCutoff } from "@/modules/orders/domain/unpaid";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import "server-only";
 import type { z } from "zod";
+
+// SQL counterpart of isUnpaidOverdue.
+function unpaidOverdue() {
+  const cutoff = unpaidCutoff();
+  return and(
+    eq(orders.orderStatus, "PENDIENTE_PAGO"),
+    notInArray(orders.paymentStatusUniversidad, ["EN_REVISION", "VERIFICADO"]),
+    notInArray(orders.paymentStatusInstituto, ["EN_REVISION", "VERIFICADO"]),
+    lte(orders.createdAt, cutoff),
+    or(
+      and(ne(orders.paymentStatusUniversidad, "RECHAZADO"), ne(orders.paymentStatusInstituto, "RECHAZADO")),
+      lte(orders.updatedAt, cutoff),
+    ),
+  );
+}
+
+export async function unpaidStockSummary() {
+  return withReadDatabase(async (db) => {
+    const [summary] = await db
+      .select({
+        orders: sql<number>`count(DISTINCT ${orderItems.orderId})::int`,
+        units: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`,
+      })
+      .from(orderItems)
+      .where(inArray(orderItems.orderId, db.select({ id: orders.id }).from(orders).where(unpaidOverdue())));
+    return summary;
+  });
+}
 
 export async function listOrdersRecord(filters: z.infer<typeof filterSchema>, actor: AuthorizedActor) {
   return withReadDatabase(async (db) => {
     const numberQuery = /^\d+(?:-\d{4})?$/.test(filters.q) ? filters.q.replace(/^0+(?=\d)/, "") : null;
+    const digits = filters.q.replace(/\D/g, "");
+    const phoneSearch = digits.length >= 6 && /^[+\d ()-]+$/.test(filters.q);
     const term = `%${filters.q.replace(/[\\%_]/g, "\\$&")}%`;
     const condition = and(
       filters.owner === "mine"
@@ -37,9 +68,18 @@ export async function listOrdersRecord(filters: z.infer<typeof filterSchema>, ac
             ilike(orders.customerName, term),
             ilike(orders.customerEmail, term),
             ilike(orders.assignedName, term),
+            ilike(orders.customerDocument, term),
+            ilike(orders.billingRuc, term),
+            phoneSearch
+              ? sql`regexp_replace(${orders.customerPhone}, '[^0-9]', '', 'g') LIKE ${`%${digits}%`}`
+              : undefined,
           )
         : undefined,
-      filters.status ? eq(orders.orderStatus, filters.status) : undefined,
+      filters.status === "SIN_PAGO"
+        ? unpaidOverdue()
+        : filters.status
+          ? eq(orders.orderStatus, filters.status)
+          : undefined,
     );
     const [rows, totals] = await Promise.all([
       db

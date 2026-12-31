@@ -6,8 +6,9 @@ import { DetailButton } from "@/components/workspace/detail-button";
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { listOrders } from "@/modules/orders/application/queries";
+import { listOrders, unpaidStock } from "@/modules/orders/application/queries";
 import { filterSchema, orderLabels } from "@/modules/orders/domain/management";
+import { unpaidAfterDays } from "@/modules/orders/domain/unpaid";
 import { requirePageAccess } from "@/modules/access/application/session";
 import { canAttendOrders } from "@/modules/access/domain/policy";
 import { formatMoney, toCents } from "@/modules/orders/domain/money";
@@ -39,7 +40,7 @@ export default async function OrdersPage({
 }) {
   const actor = await requirePageAccess();
   const filters = filterSchema.parse(await searchParams);
-  const { rows, total } = await listOrders(filters);
+  const [{ rows, total }, unpaid] = await Promise.all([listOrders(filters), unpaidStock()]);
   const pages = Math.max(1, Math.ceil(total / 20));
   const url = (page: number) =>
     `/admin/pedidos?${new URLSearchParams({ q: filters.q, status: filters.status, sort: filters.sort, dir: filters.dir, owner: filters.owner, page: String(page) })}`;
@@ -79,7 +80,7 @@ export default async function OrdersPage({
           name="q"
           label="Buscar pedido"
           defaultValue={filters.q}
-          placeholder="Número, comprador o gestor"
+          placeholder="Número, nombre, DNI, RUC o celular"
           maxLength={120}
         />
         <SelectField id="order-owner" name="owner" label="Bandeja" defaultValue={filters.owner}>
@@ -89,6 +90,7 @@ export default async function OrdersPage({
         </SelectField>
         <SelectField id="order-status" name="status" label="Estado" defaultValue={filters.status}>
           <option value="">Todos los estados</option>
+          <option value="SIN_PAGO">{`Sin pago hace más de ${unpaidAfterDays} días`}</option>
           {Object.entries(orderLabels).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -108,6 +110,21 @@ export default async function OrdersPage({
           </Link>
         ) : null}
       </form>
+
+      {unpaid.orders > 0 && filters.status !== "SIN_PAGO" ? (
+        <p className="mb-5 rounded-[4px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900">
+          {unpaid.orders === 1 ? "1 pedido sin pago" : `${unpaid.orders} pedidos sin pago`} desde hace más de{" "}
+          {unpaidAfterDays} días {unpaid.orders === 1 ? "retiene" : "retienen"} {unpaid.units}{" "}
+          {unpaid.units === 1 ? "ejemplar" : "ejemplares"}.{" "}
+          <Link
+            href="/admin/pedidos?status=SIN_PAGO&sort=date&dir=asc"
+            prefetch={false}
+            className="font-medium underline underline-offset-4"
+          >
+            Revisar pedidos
+          </Link>
+        </p>
+      ) : null}
 
       {rows.length > 0 ? (
         <>

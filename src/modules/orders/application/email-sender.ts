@@ -5,9 +5,11 @@ import { sendRawMail } from "@/integrations/google/gmail";
 import { customerTrackingUrl } from "@/integrations/wordpress/customer-links";
 import { managerMailCopies } from "@/modules/orders/data/mail-recipients";
 import type { getTrackedOrder } from "@/modules/orders/data/tracking";
+import { canReplyInThread } from "@/modules/orders/domain/mail-thread";
 import { readOrderPaymentGuide } from "@/modules/settings/application/payment-config";
 import { getPublicOrigin } from "@/shared/config/application";
 import { getMailProvider } from "@/shared/config/mail";
+import { safeErrorDetails } from "@/shared/logging/server-diagnostics";
 import {
   buildOrderConfirmationContent,
   buildOrderUpdateContent,
@@ -32,7 +34,9 @@ export async function sendOrderMessage({
   notificationId,
   logoCid,
   eventCreatedAt,
+  newThread = false,
 }: {
+  newThread?: boolean;
   subject?: string;
   eventCreatedAt?: Date;
   attachments?: MailAttachment[];
@@ -70,7 +74,8 @@ export async function sendOrderMessage({
     : originalMessageId(tracking);
   // Existing Gmail conversations keep their subject. Endpoint messages never use it.
   const gmailSubject =
-    audience?.subject ?? (notificationId && tracking.emailSubjectHeader ? tracking.emailSubjectHeader : currentSubject);
+    audience?.subject ??
+    (notificationId && !newThread && tracking.emailSubjectHeader ? tracking.emailSubjectHeader : currentSubject);
   const headers = [
     `From: Fondo Editorial <${from}>`,
     `To: ${recipients.join(", ")}`,
@@ -86,7 +91,7 @@ export async function sendOrderMessage({
             `References: ${[...new Set([...(audience.references ?? []), audience.lastRfcMessageId])].slice(-10).join("\r\n ")}`,
           ]
         : []
-      : notificationId
+      : notificationId && !newThread
         ? [
             `In-Reply-To: ${tracking.emailLastRfcMessageId ?? originalMessageId(tracking)}`,
             `References: ${[...new Set([originalMessageId(tracking), ...tracking.emailReferences.slice(-8), tracking.emailLastRfcMessageId ?? originalMessageId(tracking)])].join("\r\n ")}`,
@@ -96,7 +101,7 @@ export async function sendOrderMessage({
   const raw = await buildEmailMessage({ headers, html, text, attachments: files, logoCid });
   const sent = await sendRawMail(
     raw,
-    audience?.threadId ?? (!audience && notificationId ? tracking.emailThreadId : null),
+    audience?.threadId ?? (!audience && notificationId && !newThread ? tracking.emailThreadId : null),
   );
   return { ...sent, provider, providerMessageId: sent.id };
 }
@@ -146,28 +151,32 @@ export async function sendOrderUpdateEmail(
     // One message: first manager in To, remaining managers in Cc. Never the buyer.
     return sendStandaloneMail({ to: [managers[0]], cc: managers.slice(1), ...content, logoCid });
   }
-  if (
-    getMailProvider() === "gmail" &&
-    (!tracking.emailHeadersVerified ||
-      !tracking.emailThreadId ||
-      !tracking.emailRfcMessageId ||
-      !tracking.emailSubjectHeader)
-  )
-    throw new Error("GMAIL_THREAD_NOT_VERIFIED");
+  const newThread = getMailProvider() === "gmail" && !canReplyInThread(tracking);
   const content = buildOrderUpdateContent(
     tracking,
     notification,
     customerTrackingUrl(tracking.order.trackingToken),
     logoCid,
   );
-  return sendOrderMessage({
+  const message = {
     tracking,
     logoCid,
     attachments,
     ...content,
     eventCreatedAt: notification.createdAt,
     notificationId: notification.id,
-  });
+  };
+  // A replacement conversation uses the order's general subject for later replies.
+  const replacement = { ...message, newThread: true, subject: undefined };
+  if (newThread) return sendOrderMessage(replacement);
+  try {
+    return await sendOrderMessage(message);
+  } catch (error) {
+    // 404 is a definite rejection: the thread was deleted and nothing was sent.
+    // Any other failure may be ambiguous and is never sent again.
+    if (getMailProvider() !== "gmail" || safeErrorDetails(error).status !== 404) throw error;
+    return sendOrderMessage(replacement);
+  }
 }
 export class NoMailRecipients extends Error {
   constructor() {

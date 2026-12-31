@@ -1,7 +1,8 @@
 import { withDatabase } from "@/db";
 import { authorizedEmails, driveReaderGrants } from "@/db/schema";
 import { ownerAuth } from "@/integrations/google/auth";
-import { safeErrorDetails } from "@/shared/logging/server-diagnostics";
+import { reportServerError, safeErrorDetails } from "@/shared/logging/server-diagnostics";
+import { processEach } from "@/shared/utils/process-each";
 import { and, eq, sql } from "drizzle-orm";
 import { drive, type drive_v3 } from "googleapis/build/src/apis/drive/index.js";
 import "server-only";
@@ -99,8 +100,12 @@ export async function synchronizeDriveReaders(): Promise<void> {
         }
         await forget(email);
       };
-      const emails = [...new Set([...members.map((row) => row.email), ...grants.map((row) => row.email)])].sort();
-      for (const email of emails) {
+      const active = new Set(members.map((row) => row.email));
+      // Revocations go first: a rejected grant must never delay removing access.
+      const emails = [...new Set([...active, ...grants.map((row) => row.email)])].sort(
+        (a, b) => Number(active.has(a)) - Number(active.has(b)) || a.localeCompare(b),
+      );
+      const failures = await processEach(emails, async (email) => {
         const grant = grants.find((row) => row.email === email);
         const existing = grant?.permissionId
           ? await readCurrent(grant.permissionId)
@@ -115,28 +120,28 @@ export async function synchronizeDriveReaders(): Promise<void> {
           )
         ) {
           await forget(email); // Replaced outside the application: preserve that permission.
-          continue;
+          return;
         }
-        if (!grant && existing) continue; // Preexisting manual permissions are never adopted.
+        if (!grant && existing) return; // Preexisting manual permissions are never adopted.
         if (grant && existing && !directReader(existing, email)) {
           await forget(email); // Owner/writer/inherited/manual replacement is not ours.
-          continue;
+          return;
         }
         if (grant && existing?.id) {
           if (!grant.permissionId) await remember(email, existing.id); // Recover lost create response.
           if (!(await allowed(email))) await revoke(email, existing.id);
-          continue;
+          return;
         }
         if (!(await allowed(email))) {
           // A null intent may correspond to an accepted but not yet visible
           // provider write. Keep it for bounded ACL reconciliation after revocation.
           if (grant?.permissionId) await forget(email);
-          continue;
+          return;
         }
         // Commit provenance BEFORE contacting Google. A timeout or failed ACK
         // leaves an identifiable intent, including if authorization is revoked.
         await remember(email, null);
-        if (!(await allowed(email))) continue;
+        if (!(await allowed(email))) return;
         const created = await api.permissions.create(
           {
             fileId: folderId,
@@ -150,7 +155,9 @@ export async function synchronizeDriveReaders(): Promise<void> {
         if (!created.data.id) throw new Error("DRIVE_READER_ID_MISSING");
         await remember(email, created.data.id);
         if (!(await allowed(email))) await revoke(email, created.data.id);
-      }
+      });
+      for (const failure of failures) reportServerError("drive.reader.sync", failure);
+      if (failures.length) throw new Error("DRIVE_READERS_INCOMPLETE", { cause: failures[0] });
     }),
   );
 }
