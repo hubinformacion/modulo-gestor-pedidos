@@ -12,7 +12,11 @@ import { reportServerError } from "@/shared/logging/server-diagnostics";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const parameters = z.object({ id: z.uuid(), kind: z.enum(["comprobante", "evidencia", "documento"]), fileId: z.uuid() });
+const parameters = z.object({
+  id: z.uuid(),
+  kind: z.enum(["comprobante", "evidencia", "documento"]),
+  fileId: z.uuid(),
+});
 const responseHeaders = {
   "Cache-Control": "private, no-store",
   "Referrer-Policy": "no-referrer",
@@ -22,7 +26,10 @@ const responseHeaders = {
   "X-Frame-Options": "SAMEORIGIN",
 };
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string; kind: string; fileId: string }> }) {
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string; kind: string; fileId: string }> },
+) {
   const parsed = parameters.safeParse(await params);
   if (!parsed.success) return new Response(null, { status: 404, headers: responseHeaders });
   try {
@@ -35,7 +42,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (!mimeType || file.mimeType !== mimeType || createHash("sha256").update(bytes).digest("hex") !== file.hash) {
       return new Response(null, { status: 404, headers: responseHeaders });
     }
-    return new Response(new Uint8Array(bytes), { headers: { ...responseHeaders, "Content-Type": mimeType, "Content-Disposition": "inline" } });
+    return new Response(new Uint8Array(bytes), {
+      headers: { ...responseHeaders, "Content-Type": mimeType, "Content-Disposition": "inline" },
+    });
   } catch (error) {
     if (error instanceof AccessError && error.code !== "UNAVAILABLE") {
       return new Response(null, { status: error.code === "UNAUTHENTICATED" ? 401 : 403, headers: responseHeaders });

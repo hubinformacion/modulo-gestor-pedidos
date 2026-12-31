@@ -6,16 +6,15 @@ import { isAuthConfigured } from "@/shared/config/env";
 export const metadata: Metadata = { title: "Ingresar" };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: {
-  searchParams: Promise<{ error?: string | string[] }>;
-}) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
   const { error } = await searchParams;
   const configured = isAuthConfigured();
-  const message = !configured || error === "service_unavailable"
-    ? "El inicio de sesión está temporalmente no disponible. Intenta más tarde."
-    : error
-      ? "No se pudo autorizar el ingreso. Usa un correo autorizado o contacta al administrador."
-      : null;
+  const message =
+    !configured || error === "service_unavailable"
+      ? "El inicio de sesión está temporalmente no disponible. Intenta más tarde."
+      : error
+        ? "No se pudo autorizar el ingreso. Usa un correo autorizado o contacta al administrador."
+        : null;
 
   return (
     <main id="contenido" className="login-surface">
@@ -27,12 +26,26 @@ export default async function LoginPage({ searchParams }: {
           <span className="text-right text-sm font-semibold">Fondo Editorial</span>
         </header>
         <div className="login-introduction">
-          <h1 id="login-title" className="page-heading">Iniciar sesión</h1>
+          <h1 id="login-title" className="page-heading">
+            Iniciar sesión
+          </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">Gestión de pedidos, pagos y entregas.</p>
         </div>
-        {message ? <p role="alert" className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900">{message}</p> : null}
-        <div className="mt-5"><LoginButton configured={configured} /></div>
-        <div className="login-access-note"><ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" /><p>Solo para cuentas autorizadas.</p></div>
+        {message ? (
+          <p
+            role="alert"
+            className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900"
+          >
+            {message}
+          </p>
+        ) : null}
+        <div className="mt-5">
+          <LoginButton configured={configured} />
+        </div>
+        <div className="login-access-note">
+          <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <p>Solo para cuentas autorizadas.</p>
+        </div>
       </section>
     </main>
   );

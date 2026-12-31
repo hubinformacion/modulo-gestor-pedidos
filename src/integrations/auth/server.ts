@@ -10,16 +10,23 @@ import { and, eq } from "drizzle-orm";
 import { AsyncLocalStorage } from "node:async_hooks";
 import "server-only";
 
-export function createAuth(db: Database, env: AuthEnvironment = getAuthEnvironment(), onFailure?: (error: unknown) => void) {
+export function createAuth(
+  db: Database,
+  env: AuthEnvironment = getAuthEnvironment(),
+  onFailure?: (error: unknown) => void,
+) {
   type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
   const transactionScope = new AsyncLocalStorage<Transaction>();
   // Better Auth binds its adapter to the transaction, but application hooks
   // also need that connection (including reads of newly created users).
   const adapterFactory: ReturnType<typeof drizzleAdapter> = (options) => ({
     ...drizzleAdapter(db, { provider: "pg", schema, transaction: true })(options),
-    transaction: (callback) => db.transaction((tx) => transactionScope.run(tx, () =>
-      callback(drizzleAdapter(tx, { provider: "pg", schema, transaction: false })(options)),
-    )),
+    transaction: (callback) =>
+      db.transaction((tx) =>
+        transactionScope.run(tx, () =>
+          callback(drizzleAdapter(tx, { provider: "pg", schema, transaction: false })(options)),
+        ),
+      ),
   });
 
   async function assertAllowed(email: string, verified: boolean) {
@@ -27,9 +34,11 @@ export function createAuth(db: Database, env: AuthEnvironment = getAuthEnvironme
     if (!verified || !parsed.success) {
       throw new APIError("FORBIDDEN", { code: "access_denied", message: "ACCESS_DENIED" });
     }
-    const [allowed] = await (transactionScope.getStore() ?? db).select({ email: schema.authorizedEmails.email })
+    const [allowed] = await (transactionScope.getStore() ?? db)
+      .select({ email: schema.authorizedEmails.email })
       .from(schema.authorizedEmails)
-      .where(and(eq(schema.authorizedEmails.email, parsed.data), eq(schema.authorizedEmails.role, "gestor"))).limit(1);
+      .where(and(eq(schema.authorizedEmails.email, parsed.data), eq(schema.authorizedEmails.role, "gestor")))
+      .limit(1);
     if (!allowed) throw new APIError("FORBIDDEN", { code: "access_denied", message: "ACCESS_DENIED" });
     return parsed.data;
   }
@@ -56,8 +65,11 @@ export function createAuth(db: Database, env: AuthEnvironment = getAuthEnvironme
             // alongside the fresh provider email. Never carry an old address's
             // authority across a provider rename, even if both are allowed.
             if (typeof providerUser.id !== "string" || !providerUser.id) return { error: "access_denied" };
-            const [owner] = await (transactionScope.getStore() ?? db).select({ email: schema.user.email })
-              .from(schema.user).where(eq(schema.user.id, providerUser.id)).limit(1);
+            const [owner] = await (transactionScope.getStore() ?? db)
+              .select({ email: schema.user.email })
+              .from(schema.user)
+              .where(eq(schema.user.id, providerUser.id))
+              .limit(1);
             const storedEmail = authorizedEmailSchema.safeParse(owner?.email);
             if (!storedEmail.success || storedEmail.data !== email) return { error: "access_denied" };
           }
@@ -96,8 +108,11 @@ export function createAuth(db: Database, env: AuthEnvironment = getAuthEnvironme
       session: {
         create: {
           before: async (newSession) => {
-            const [owner] = await (transactionScope.getStore() ?? db).select().from(schema.user)
-              .where(eq(schema.user.id, newSession.userId)).limit(1);
+            const [owner] = await (transactionScope.getStore() ?? db)
+              .select()
+              .from(schema.user)
+              .where(eq(schema.user.id, newSession.userId))
+              .limit(1);
             if (!owner) throw new APIError("FORBIDDEN", { code: "access_denied", message: "ACCESS_DENIED" });
             await assertAllowed(owner.email, owner.emailVerified);
             return { data: newSession };
@@ -109,7 +124,11 @@ export function createAuth(db: Database, env: AuthEnvironment = getAuthEnvironme
       level: "error",
       log: (level, _message, ...args) => {
         if (level !== "error") return;
-        const failure = args.find((value) => value instanceof Error || (value && typeof value === "object" && ("cause" in value || "query" in value || "type" in value)));
+        const failure = args.find(
+          (value) =>
+            value instanceof Error ||
+            (value && typeof value === "object" && ("cause" in value || "query" in value || "type" in value)),
+        );
         if (failure) {
           if (onFailure) onFailure(failure);
           else reportServerError("auth.provider.failed", { stage: "auth.provider", cause: failure });

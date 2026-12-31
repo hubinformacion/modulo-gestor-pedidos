@@ -7,7 +7,11 @@ export async function validateReceipt(file: File) {
   if (!parsed.success) throw new Error(parsed.error.issues[0].message);
   const bytes = Buffer.from(await file.arrayBuffer());
   if (receiptMimeType(bytes) !== file.type) throw new Error("El contenido del archivo no coincide con su tipo.");
-  const filename = file.name.replace(/[\x00-\x1f\x7f/\\]/g, "_").trim().slice(0, 180) || "comprobante";
+  const filename =
+    file.name
+      .replace(/[\x00-\x1f\x7f/\\]/g, "_")
+      .trim()
+      .slice(0, 180) || "comprobante";
   return { bytes, filename, hash: createHash("sha256").update(bytes).digest("hex") };
 }
 

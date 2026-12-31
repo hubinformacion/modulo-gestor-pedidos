@@ -62,21 +62,32 @@ const PdfPoster = createExtension({
         .finally(() => running.delete(id));
     });
     const unsubscribeRemove = on("removeEntry", ({ entry }) => running.get(entry.id)?.abort());
-    return { destroy() {
-      unsubscribe();
-      unsubscribeRemove();
-      for (const controller of running.values()) controller.abort();
-    } };
+    return {
+      destroy() {
+        unsubscribe();
+        unsubscribeRemove();
+        for (const controller of running.values()) controller.abort();
+      },
+    };
   },
 });
 
 if (typeof window !== "undefined") {
-  defineFilePond({ locale: { ...locale, store: "Reintentar carga", remove: "Retirar archivo" },
-    extensions: [FileSizeValidator, PdfPoster, [URLLoader, {
-      useWebWorkers: false,
-      fetchMetadata: false,
-      getBasename: (entry: FilePondEntry) => entry.name ?? "Archivo",
-    }], OrderStore],
+  defineFilePond({
+    locale: { ...locale, store: "Reintentar carga", remove: "Retirar archivo" },
+    extensions: [
+      FileSizeValidator,
+      PdfPoster,
+      [
+        URLLoader,
+        {
+          useWebWorkers: false,
+          fetchMetadata: false,
+          getBasename: (entry: FilePondEntry) => entry.name ?? "Archivo",
+        },
+      ],
+      OrderStore,
+    ],
   });
 }
 
@@ -85,12 +96,22 @@ export function storeStatus(entry: FilePondEntry) {
 }
 
 export function entryIsLoading(entry: FilePondEntry) {
-  return isFileEntry(entry) && !entry.file && !Object.values(entry.extensionState).some(({ status }) => status?.type === "error");
+  return (
+    isFileEntry(entry) &&
+    !entry.file &&
+    !Object.values(entry.extensionState).some(({ status }) => status?.type === "error")
+  );
 }
 
 export function canStoreEntry(entry: FilePondEntry) {
-  return isFileEntry(entry) && Boolean(entry.file) && !entry.state.value &&
-    !Object.entries(entry.extensionState).some(([name, { status }]) => name !== "OrderStore" && status?.type === "error");
+  return (
+    isFileEntry(entry) &&
+    Boolean(entry.file) &&
+    !entry.state.value &&
+    !Object.entries(entry.extensionState).some(
+      ([name, { status }]) => name !== "OrderStore" && status?.type === "error",
+    )
+  );
 }
 
 type OrderPondProps = Pick<ComponentProps<"file-pond">, "ref" | "name" | "onentrieschange" | "entries" | "accept"> & {
@@ -104,7 +125,10 @@ type OrderPondProps = Pick<ComponentProps<"file-pond">, "ref" | "name" | "onentr
 export function OrderFilePond({ label, mode = "single", locked = false, save, describedBy, ...props }: OrderPondProps) {
   const readonly = mode === "readonly";
   const unavailable = readonly || locked;
-  const list = useMemo(() => ({ template, drag: mode === "batch" && !locked, dragSafetyMargin: Infinity }), [mode, locked]);
+  const list = useMemo(
+    () => ({ template, drag: mode === "batch" && !locked, dragSafetyMargin: Infinity }),
+    [mode, locked],
+  );
 
   return (
     <file-pond

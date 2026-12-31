@@ -13,9 +13,13 @@ async function handle(request: Request) {
     });
   } catch {
     console.error("[auth] No se pudo procesar la solicitud de autenticación.");
-    return Response.json({ message: "El inicio de sesión no está disponible. Intenta nuevamente." }, {
-      status: 503, headers: { "Cache-Control": "no-store" },
-    });
+    return Response.json(
+      { message: "El inicio de sesión no está disponible. Intenta nuevamente." },
+      {
+        status: 503,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
   }
 }
 

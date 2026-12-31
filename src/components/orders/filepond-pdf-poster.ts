@@ -6,7 +6,9 @@ export async function createPdfPoster(file: File, signal: AbortSignal) {
   GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
   const task = getDocument({ data, useWasm: false, useSystemFonts: true, enableXfa: false });
   let destroyed: Promise<void> | undefined;
-  const destroy = () => { destroyed ??= task.destroy(); };
+  const destroy = () => {
+    destroyed ??= task.destroy();
+  };
   signal.addEventListener("abort", destroy, { once: true });
 
   try {

@@ -42,10 +42,24 @@ async function changeBank(input: unknown, operation: "create" | "update" | "dele
   } catch (error) {
     const code = databaseError(error);
     if (!(error instanceof AccessError) && code !== "23505") reportServerError("bank.change.failed", error);
-    return { success: false, message: error instanceof AccessError ? error.message : code === "23505" ? "Ya existe esa cuenta en este banco y sello." : "No se pudo guardar el cambio. Intenta nuevamente." };
+    return {
+      success: false,
+      message:
+        error instanceof AccessError
+          ? error.message
+          : code === "23505"
+            ? "Ya existe esa cuenta en este banco y sello."
+            : "No se pudo guardar el cambio. Intenta nuevamente.",
+    };
   }
 }
 
-export async function createBankAction(input: unknown): Promise<BankResult> { return changeBank(input, "create"); }
-export async function updateBankAction(input: unknown): Promise<BankResult> { return changeBank(input, "update"); }
-export async function deleteBankAction(input: unknown): Promise<BankResult> { return changeBank(input, "delete"); }
+export async function createBankAction(input: unknown): Promise<BankResult> {
+  return changeBank(input, "create");
+}
+export async function updateBankAction(input: unknown): Promise<BankResult> {
+  return changeBank(input, "update");
+}
+export async function deleteBankAction(input: unknown): Promise<BankResult> {
+  return changeBank(input, "delete");
+}

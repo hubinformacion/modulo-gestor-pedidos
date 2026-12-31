@@ -4,16 +4,25 @@ const databaseSchema = z.object({
   DATABASE_URL: z.url().refine((value) => /^postgres(ql)?:\/\//.test(value)),
 });
 
-export const applicationUrlSchema = z.url().refine((value) => {
-  try {
-    const url = new URL(value);
-    const local = process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    return (url.protocol === "https:" || (url.protocol === "http:" && local)) &&
-      !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash;
-  } catch {
-    return false;
-  }
-}).transform((value) => new URL(value).origin);
+export const applicationUrlSchema = z
+  .url()
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      const local = process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      return (
+        (url.protocol === "https:" || (url.protocol === "http:" && local)) &&
+        !url.username &&
+        !url.password &&
+        url.pathname === "/" &&
+        !url.search &&
+        !url.hash
+      );
+    } catch {
+      return false;
+    }
+  })
+  .transform((value) => new URL(value).origin);
 
 const authSchema = databaseSchema.extend({
   BETTER_AUTH_SECRET: z.string().min(32),

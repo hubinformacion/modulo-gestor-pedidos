@@ -9,7 +9,9 @@ export default function SettingsLoading() {
         </div>
         <div className="mt-6 grid gap-y-6 @min-[43rem]:grid-cols-[minmax(0,1fr)_17rem] @min-[62rem]:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="divide-y divide-border border-y border-border @min-[43rem]:mr-6">
-            <div className="bg-muted/60 px-3 py-3"><div className="h-4 w-28 rounded bg-muted" /></div>
+            <div className="bg-muted/60 px-3 py-3">
+              <div className="h-4 w-28 rounded bg-muted" />
+            </div>
             {[0, 1, 2].map((row) => (
               <div key={row} className="flex items-center justify-between gap-6 px-3 py-4">
                 <div className="h-4 w-40 rounded bg-muted" />

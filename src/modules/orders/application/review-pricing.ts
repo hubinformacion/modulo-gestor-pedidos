@@ -4,7 +4,12 @@ import "server-only";
 
 export async function reviewPricing(input: unknown) {
   const { z } = await import("zod");
-  const schema = z.object({ cart: z.unknown(), buyer: z.unknown(), delivery: z.unknown(), couponCode: z.string().trim().toUpperCase().max(32).default("") });
+  const schema = z.object({
+    cart: z.unknown(),
+    buyer: z.unknown(),
+    delivery: z.unknown(),
+    couponCode: z.string().trim().toUpperCase().max(32).default(""),
+  });
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { success: false as const, message: "Completa los datos del pedido." };
   try {
@@ -31,11 +36,27 @@ export async function reviewPricing(input: unknown) {
       coupon = { code: row.code, percent: row.percent, scope: row.scope, bookIds: row.bookIds };
     }
     const { assertPayablePublicQuote, calculateQuote } = await import("@/modules/orders/domain/pricing");
-    const quote = calculateQuote(catalog, draft.data.cart, draft.data.buyer.type, draft.data.delivery, at, rates, coupon);
-    if (quote.shippingUnavailable) return { success: false as const, message: "El delivery a esta zona no está disponible. Selecciona recojo u otra dirección válida." };
+    const quote = calculateQuote(
+      catalog,
+      draft.data.cart,
+      draft.data.buyer.type,
+      draft.data.delivery,
+      at,
+      rates,
+      coupon,
+    );
+    if (quote.shippingUnavailable)
+      return {
+        success: false as const,
+        message: "El delivery a esta zona no está disponible. Selecciona recojo u otra dirección válida.",
+      };
     assertPayablePublicQuote(quote);
     return { success: true as const, catalog, at, coupon, rates };
   } catch (error) {
     if (!(error instanceof OrderInputError)) reportServerError("order.pricing.failed", error);
-    return { success: false as const, message: error instanceof OrderInputError ? error.message : "No pudimos actualizar los precios. Reintenta." }; }
+    return {
+      success: false as const,
+      message: error instanceof OrderInputError ? error.message : "No pudimos actualizar los precios. Reintenta.",
+    };
+  }
 }

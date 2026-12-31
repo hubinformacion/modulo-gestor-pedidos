@@ -33,11 +33,14 @@ const treasurySealError = { path: ["variant"], message: "Selecciona un sello par
 
 export const mailSampleSelectionSchema = mailSampleFields.refine(usesSingleTreasurySeal, treasurySealError);
 
-export const mailSampleSendSchema = mailSampleFields.extend({
-  destination: z.string().trim().toLowerCase().pipe(z.email("Ingresa un destinatario válido.").max(254)),
-  provider: z.enum(["gmail", "endpoint"]),
-}).refine(usesSingleTreasurySeal, treasurySealError);
+export const mailSampleSendSchema = mailSampleFields
+  .extend({
+    destination: z.string().trim().toLowerCase().pipe(z.email("Ingresa un destinatario válido.").max(254)),
+    provider: z.enum(["gmail", "endpoint"]),
+  })
+  .refine(usesSingleTreasurySeal, treasurySealError);
 
 export type MailSampleSelection = z.infer<typeof mailSampleSelectionSchema>;
 export type MailSamplePreview = { subject: string; html: string; attachmentNames: string[] };
-export type MailSamplePreviewResult = { success: true; preview: MailSamplePreview } | { success: false; message: string };
+export type MailSamplePreviewResult =
+  { success: true; preview: MailSamplePreview } | { success: false; message: string };

@@ -17,11 +17,13 @@ export type AccessErrorCode = "UNAUTHENTICATED" | "FORBIDDEN" | "UNAVAILABLE";
 
 export class AccessError extends Error {
   constructor(public readonly code: AccessErrorCode) {
-    super(code === "UNAUTHENTICATED"
-      ? "Inicia sesión para continuar."
-      : code === "FORBIDDEN"
-        ? "Tu cuenta no tiene permiso para realizar esta operación."
-        : "El servicio no está disponible. Intenta nuevamente.");
+    super(
+      code === "UNAUTHENTICATED"
+        ? "Inicia sesión para continuar."
+        : code === "FORBIDDEN"
+          ? "Tu cuenta no tiene permiso para realizar esta operación."
+          : "El servicio no está disponible. Intenta nuevamente.",
+    );
     this.name = "AccessError";
   }
 }

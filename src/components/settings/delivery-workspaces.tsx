@@ -3,7 +3,9 @@
 import type { ReactNode } from "react";
 import { Tabs } from "@base-ui/react/tabs";
 
-export function DeliveryWorkspaces({ groups }: {
+export function DeliveryWorkspaces({
+  groups,
+}: {
   groups: { id: string; label: string; summary: string; content: ReactNode }[];
 }) {
   return (
@@ -17,7 +19,12 @@ export function DeliveryWorkspaces({ groups }: {
         ))}
       </Tabs.List>
       {groups.map(({ id, content }) => (
-        <Tabs.Panel key={id} value={id} keepMounted className="step-panel mt-6 min-w-0 outline-offset-4 data-[hidden]:hidden @min-[36rem]:mt-6">
+        <Tabs.Panel
+          key={id}
+          value={id}
+          keepMounted
+          className="step-panel mt-6 min-w-0 outline-offset-4 data-[hidden]:hidden @min-[36rem]:mt-6"
+        >
           {content}
         </Tabs.Panel>
       ))}

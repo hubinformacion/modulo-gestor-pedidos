@@ -7,7 +7,12 @@ import { getAuthorizedSession } from "@/modules/access/application/session";
 import { AccessError } from "@/modules/access/domain/policy";
 import { reportServerError } from "@/shared/logging/server-diagnostics";
 import { deleteCampus, saveCampus } from "@/modules/settings/data/campuses-service";
-import { campusIdSchema, campusSchema, campusUpdateSchema, type CampusActionResult } from "@/modules/settings/domain/campuses";
+import {
+  campusIdSchema,
+  campusSchema,
+  campusUpdateSchema,
+  type CampusActionResult,
+} from "@/modules/settings/domain/campuses";
 
 function databaseError(error: unknown): string | undefined {
   if (!error || typeof error !== "object") return undefined;
@@ -41,11 +46,28 @@ async function changeCampus(input: unknown, operation: "create" | "update" | "de
     return result;
   } catch (error) {
     const code = databaseError(error);
-    if (!(error instanceof AccessError) && code !== "23505" && code !== "23503") reportServerError("campus.change.failed", error);
-    return { success: false, message: error instanceof AccessError ? error.message : code === "23505" ? "Ya existe un campus con ese nombre." : code === "23503" ? "El campus tiene pedidos asociados. Desactívalo para conservar el historial." : "No se pudo guardar el cambio. Intenta nuevamente." };
+    if (!(error instanceof AccessError) && code !== "23505" && code !== "23503")
+      reportServerError("campus.change.failed", error);
+    return {
+      success: false,
+      message:
+        error instanceof AccessError
+          ? error.message
+          : code === "23505"
+            ? "Ya existe un campus con ese nombre."
+            : code === "23503"
+              ? "El campus tiene pedidos asociados. Desactívalo para conservar el historial."
+              : "No se pudo guardar el cambio. Intenta nuevamente.",
+    };
   }
 }
 
-export async function createCampusAction(input: unknown): Promise<CampusActionResult> { return changeCampus(input, "create"); }
-export async function updateCampusAction(input: unknown): Promise<CampusActionResult> { return changeCampus(input, "update"); }
-export async function deleteCampusAction(input: unknown): Promise<CampusActionResult> { return changeCampus(input, "delete"); }
+export async function createCampusAction(input: unknown): Promise<CampusActionResult> {
+  return changeCampus(input, "create");
+}
+export async function updateCampusAction(input: unknown): Promise<CampusActionResult> {
+  return changeCampus(input, "update");
+}
+export async function deleteCampusAction(input: unknown): Promise<CampusActionResult> {
+  return changeCampus(input, "delete");
+}

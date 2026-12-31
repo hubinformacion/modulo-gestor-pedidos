@@ -1,7 +1,17 @@
 import type { Database } from "@/db";
 import type { AuthorizedActor } from "@/modules/access/domain/policy";
-import { addInternalNoteRecord, assignOrderRecord, dispatchOrderRecord, reviewPaymentRecord } from "@/modules/orders/data/management";
-import type { assignmentSchema, dispatchSchema, internalNoteSchema, reviewSchema } from "@/modules/orders/domain/management";
+import {
+  addInternalNoteRecord,
+  assignOrderRecord,
+  dispatchOrderRecord,
+  reviewPaymentRecord,
+} from "@/modules/orders/data/management";
+import type {
+  assignmentSchema,
+  dispatchSchema,
+  internalNoteSchema,
+  reviewSchema,
+} from "@/modules/orders/domain/management";
 import "server-only";
 import type { z } from "zod";
 

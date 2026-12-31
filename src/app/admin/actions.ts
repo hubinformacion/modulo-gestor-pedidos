@@ -1,25 +1,5 @@
 "use server";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { withDatabase } from "@/db";
 import { synchronizeDriveReaders } from "@/integrations/google/manager-readers";
 import { reportServerError } from "@/shared/logging/server-diagnostics";
@@ -41,7 +21,16 @@ async function changeAccess(input: unknown, operation: "add" | "remove"): Promis
         ? addAuthorizedEmail(db, actor, email.data)
         : removeAuthorizedEmail(db, actor, email.data);
     });
-    if (result.success) { revalidatePath("/admin/configuracion/accesos"); after(async () => { try { await synchronizeDriveReaders(); } catch (error) { reportServerError("drive.readers.pending", error); } }); }
+    if (result.success) {
+      revalidatePath("/admin/configuracion/accesos");
+      after(async () => {
+        try {
+          await synchronizeDriveReaders();
+        } catch (error) {
+          reportServerError("drive.readers.pending", error);
+        }
+      });
+    }
     return result;
   } catch (error) {
     if (!(error instanceof AccessError)) reportServerError("access.change.failed", error);

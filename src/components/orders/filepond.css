@@ -4,10 +4,10 @@
   --default-color: var(--foreground);
   --default-border: 1px solid var(--border);
   --default-border-radius: var(--radius-lg);
-  --default-padding: .75rem;
+  --default-padding: 0.75rem;
   margin: 0;
   font: inherit;
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
 
 .order-filepond[data-locked]::part(entry-button),

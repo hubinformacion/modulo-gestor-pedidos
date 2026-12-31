@@ -12,14 +12,24 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import "server-only";
 
-type SessionIdentity = { user: { email: string; emailVerified: boolean; id: string; name: string; image?: string | null }; session: { id: string } };
+type SessionIdentity = {
+  user: { email: string; emailVerified: boolean; id: string; name: string; image?: string | null };
+  session: { id: string };
+};
 async function authorizeIdentity(db: Database, result: SessionIdentity | null): Promise<AuthorizedActor> {
   if (!result) throw new AccessError("UNAUTHENTICATED");
   const email = authorizedEmailSchema.safeParse(result.user.email);
   if (!result.user.emailVerified || !email.success) throw new AccessError("FORBIDDEN");
   const [allowed] = await db.select().from(authorizedEmails).where(eq(authorizedEmails.email, email.data)).limit(1);
   if (!allowed || allowed.role !== "gestor") throw new AccessError("FORBIDDEN");
-  return { userId: result.user.id, sessionId: result.session.id, email: email.data, name: result.user.name, image: result.user.image ?? null, role: allowed.role };
+  return {
+    userId: result.user.id,
+    sessionId: result.session.id,
+    email: email.data,
+    name: result.user.name,
+    image: result.user.image ?? null,
+    role: allowed.role,
+  };
 }
 function accessFailure(error: unknown): never {
   if (error instanceof AccessError) throw error;
@@ -36,8 +46,13 @@ export async function getAuthorizedSession(db: Database, requestHeaders: Headers
     let source: unknown;
     try {
       const read = async (connection: Database) => {
-        const auth = createAuth(connection, getAuthEnvironment(), (error) => { source = error; });
-        const result = await auth.api.getSession({ headers: requestHeaders, query: { disableCookieCache: true, disableRefresh: true } });
+        const auth = createAuth(connection, getAuthEnvironment(), (error) => {
+          source = error;
+        });
+        const result = await auth.api.getSession({
+          headers: requestHeaders,
+          query: { disableCookieCache: true, disableRefresh: true },
+        });
         return authorizeIdentity(connection, result);
       };
       // A disconnected client cannot recover by reading it again. Retry only
@@ -46,9 +61,17 @@ export async function getAuthorizedSession(db: Database, requestHeaders: Headers
     } catch (error) {
       if (error instanceof AccessError) throw error;
       const details = safeErrorDetails(error);
-      const retryable = transientDatabaseFailure(source ?? error) || (!source && details.code === "FAILED_TO_GET_SESSION" && details.status === 500);
+      const retryable =
+        transientDatabaseFailure(source ?? error) ||
+        (!source && details.code === "FAILED_TO_GET_SESSION" && details.status === 500);
       if (attempt === 0 && retryable) continue;
-      if (source) reportServerError("access.session.source", isDatabaseFailure(source) ? new DatabaseOperationError(source, "auth.session.read") : { stage: "auth.session.read", cause: source });
+      if (source)
+        reportServerError(
+          "access.session.source",
+          isDatabaseFailure(source)
+            ? new DatabaseOperationError(source, "auth.session.read")
+            : { stage: "auth.session.read", cause: source },
+        );
       return accessFailure(error);
     }
   }
@@ -59,10 +82,16 @@ export async function getAuthorizedSession(db: Database, requestHeaders: Headers
 // read-only session checks; every protected request still checks the allowlist.
 export async function getAuthorizedRequestSession(db: Database, requestHeaders: Headers) {
   try {
-    const result = await createAuth(db).api.getSession({ headers: requestHeaders, query: { disableCookieCache: true }, returnHeaders: true });
+    const result = await createAuth(db).api.getSession({
+      headers: requestHeaders,
+      query: { disableCookieCache: true },
+      returnHeaders: true,
+    });
     const actor = await authorizeIdentity(db, result.response);
     return { actor, responseHeaders: result.headers };
-  } catch (error) { return accessFailure(error); }
+  } catch (error) {
+    return accessFailure(error);
+  }
 }
 
 // Only memoized within a React render. Actions call getAuthorizedSession again.

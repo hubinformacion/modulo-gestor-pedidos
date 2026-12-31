@@ -10,17 +10,27 @@ import { asc, eq } from "drizzle-orm";
 import "server-only";
 
 export async function getBankAccounts() {
-  return withReadDatabase(async (db) => bankAccountsFromRows(await db.select().from(bankAccounts).where(eq(bankAccounts.status, "ACTIVO")).orderBy(asc(bankAccounts.bank), asc(bankAccounts.id))));
+  return withReadDatabase(async (db) =>
+    bankAccountsFromRows(
+      await db
+        .select()
+        .from(bankAccounts)
+        .where(eq(bankAccounts.status, "ACTIVO"))
+        .orderBy(asc(bankAccounts.bank), asc(bankAccounts.id)),
+    ),
+  );
 }
 
 export async function paymentSetupReady() {
-  if (!googleConfigured() || !await getBankAccounts()) return false;
+  if (!googleConfigured() || !(await getBankAccounts())) return false;
   try {
     if (getMailProvider() === "endpoint" && !isMailEndpointConfigured()) return false;
     getPublicOrigin();
     await Promise.all(Object.keys(pdfNames).map((type) => readPaymentGuide(type as PaymentOrderType)));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 export async function getOrderBankAccounts(snapshot: unknown) {
@@ -29,20 +39,27 @@ export async function getOrderBankAccounts(snapshot: unknown) {
 }
 
 export function getPaymentGuideStatuses() {
-  return Promise.all((Object.keys(pdfNames) as PaymentOrderType[]).map(async (type) => {
-    const label = pdfNames[type];
-    try {
-      await readPaymentGuide(type);
-      return { label, ready: true };
-    } catch {
-      return { label, ready: false };
-    }
-  }));
+  return Promise.all(
+    (Object.keys(pdfNames) as PaymentOrderType[]).map(async (type) => {
+      const label = pdfNames[type];
+      try {
+        await readPaymentGuide(type);
+        return { label, ready: true };
+      } catch {
+        return { label, ready: false };
+      }
+    }),
+  );
 }
 
 export async function readOrderPaymentGuide(order: { orderType: PaymentOrderType; paymentGuideHash: string | null }) {
   if (!order.paymentGuideHash) return readPaymentGuide(order.orderType);
-  const [guide] = await withDatabase((db) => db.select({ content: paymentGuides.contentBase64 }).from(paymentGuides).where(eq(paymentGuides.hash, order.paymentGuideHash!)));
+  const [guide] = await withDatabase((db) =>
+    db
+      .select({ content: paymentGuides.contentBase64 })
+      .from(paymentGuides)
+      .where(eq(paymentGuides.hash, order.paymentGuideHash!)),
+  );
   if (!guide) throw new Error("PAYMENT_GUIDE_NOT_FOUND");
   return { filename: pdfNames[order.orderType], content: Buffer.from(guide.content, "base64") };
 }

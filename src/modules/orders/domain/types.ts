@@ -4,7 +4,14 @@ export type DeliveryKind = "recojo_campus" | "delivery";
 export type ShippingZone = "lima_callao" | "provincia";
 
 export type CouponOffer = { code: string; percent: number; scope: "all" | "selected"; bookIds: string[] };
-export type PromotionOffer = { id: string; name: string; communityPercent: number; publicPercent: number; startsAt: string; endsAt: string };
+export type PromotionOffer = {
+  id: string;
+  name: string;
+  communityPercent: number;
+  publicPercent: number;
+  startsAt: string;
+  endsAt: string;
+};
 export type CatalogBook = {
   id: string;
   inventoryCode: string;
@@ -62,11 +69,29 @@ export const imprintNames: Record<Imprint, string> = {
 };
 
 export const initialBuyer: BuyerDraft = {
-  type: "publico_general", campus: "", name: "", email: "", phone: "", document: "",
-  wantsInvoice: false, billingRuc: "", billingBusinessName: "", billingAddressMode: "shipping", billingAddress: "",
+  type: "publico_general",
+  campus: "",
+  name: "",
+  email: "",
+  phone: "",
+  document: "",
+  wantsInvoice: false,
+  billingRuc: "",
+  billingBusinessName: "",
+  billingAddressMode: "shipping",
+  billingAddress: "",
 };
 
 export const initialDelivery: DeliveryDraft = {
-  type: "delivery", campus: "", department: "", province: "", district: "",
-  address: "", reference: "", recipientType: "comprador", recipient: "", recipientDocument: "", recipientPhone: "",
+  type: "delivery",
+  campus: "",
+  department: "",
+  province: "",
+  district: "",
+  address: "",
+  reference: "",
+  recipientType: "comprador",
+  recipient: "",
+  recipientDocument: "",
+  recipientPhone: "",
 };

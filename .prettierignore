@@ -1,0 +1,9 @@
+# Generados o con formato propio
+.next/
+next-env.d.ts
+pnpm-lock.yaml
+*.md
+src/db/auth-schema.ts
+src/integrations/wordpress/*.html
+src/integrations/wordpress/wordpress-embed.js
+src/resources/

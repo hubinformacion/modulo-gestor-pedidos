@@ -1,2 +1,4 @@
 import { DashboardSkeleton } from "@/components/loading/screen-skeleton";
-export default function Loading() { return <DashboardSkeleton />; }
+export default function Loading() {
+  return <DashboardSkeleton />;
+}

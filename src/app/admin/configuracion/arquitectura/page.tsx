@@ -12,7 +12,10 @@ export default async function SystemArchitecturePage() {
   if (!isMasterEmail(actor.email)) notFound();
 
   return (
-    <SettingsPage title="Arquitectura y flujos" description="Consulta cómo se conectan el portal, el Gestor y sus integraciones, y quién interviene desde el registro hasta la entrega.">
+    <SettingsPage
+      title="Arquitectura y flujos"
+      description="Consulta cómo se conectan el portal, el Gestor y sus integraciones, y quién interviene desde el registro hasta la entrega."
+    >
       <SystemDiagrams />
     </SettingsPage>
   );

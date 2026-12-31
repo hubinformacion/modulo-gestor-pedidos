@@ -47,7 +47,10 @@ export default function ReceiptUploader({ token, imprint }: { token: string; imp
 
   async function save(file: File, uploadId: string) {
     try {
-      if (!receiptMetadataSchema.safeParse({ token, uploadId, imprint }).success || !receiptFileSchema.safeParse(file).success) {
+      if (
+        !receiptMetadataSchema.safeParse({ token, uploadId, imprint }).success ||
+        !receiptFileSchema.safeParse(file).success
+      ) {
         throw new Error("Usa PDF, JPG o PNG de hasta 3 MB.");
       }
       const data = new FormData();
@@ -59,7 +62,8 @@ export default function ReceiptUploader({ token, imprint }: { token: string; imp
       if (!result.success) throw new Error(result.message);
       return result.receiptId;
     } catch (error) {
-      const text = error instanceof Error && error.message ? error.message : "No se pudo adjuntar. Vuelve a confirmar el envío.";
+      const text =
+        error instanceof Error && error.message ? error.message : "No se pudo adjuntar. Vuelve a confirmar el envío.";
       setMessage(text);
       throw new Error(text);
     }
@@ -68,13 +72,32 @@ export default function ReceiptUploader({ token, imprint }: { token: string; imp
   if (saved) return <ReceiptAcknowledgement imprint={imprint} />;
   const pending = files.filter((entry) => !entry.state.value);
   const ready = pending.length > 0 && pending.every(canStoreEntry);
-  return <div data-order-editing={files.length || busy ? "true" : undefined}>
-    <OrderFilePond ref={pond} mode="batch" locked={busy} name={`comprobante-${imprint}`} label="Adjuntar comprobantes de pago"
-      accept="application/pdf,image/jpeg,image/png" describedBy={hintId} onentrieschange={({ detail }) => updateFiles(detail)} save={save} />
-    <p id={hintId} className="mt-2 text-xs leading-5 text-muted-foreground">Hasta ocho archivos PDF, JPG o PNG de 3 MB cada uno. Arrástralos para ordenar la lista antes de confirmar.</p>
-    {files.length > 0 ? <Button type="button" className="mt-3 min-h-11" disabled={!ready || busy} onClick={confirm}>
-      {busy ? "Enviando…" : "Confirmar envío de comprobantes"}
-    </Button> : null}
-    {message ? <p role="alert" className="mt-3 text-xs leading-6 text-destructive">{message}</p> : null}
-  </div>;
+  return (
+    <div data-order-editing={files.length || busy ? "true" : undefined}>
+      <OrderFilePond
+        ref={pond}
+        mode="batch"
+        locked={busy}
+        name={`comprobante-${imprint}`}
+        label="Adjuntar comprobantes de pago"
+        accept="application/pdf,image/jpeg,image/png"
+        describedBy={hintId}
+        onentrieschange={({ detail }) => updateFiles(detail)}
+        save={save}
+      />
+      <p id={hintId} className="mt-2 text-xs leading-5 text-muted-foreground">
+        Hasta ocho archivos PDF, JPG o PNG de 3 MB cada uno. Arrástralos para ordenar la lista antes de confirmar.
+      </p>
+      {files.length > 0 ? (
+        <Button type="button" className="mt-3 min-h-11" disabled={!ready || busy} onClick={confirm}>
+          {busy ? "Enviando…" : "Confirmar envío de comprobantes"}
+        </Button>
+      ) : null}
+      {message ? (
+        <p role="alert" className="mt-3 text-xs leading-6 text-destructive">
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
 }

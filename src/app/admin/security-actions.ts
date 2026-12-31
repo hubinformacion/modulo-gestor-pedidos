@@ -22,11 +22,21 @@ export async function saveAdmissionPolicyAction(input: unknown) {
         await tx.execute(sql`SET LOCAL lock_timeout = '10s'`);
         await tx.execute(sql`SET LOCAL statement_timeout = '20s'`);
         await assertAuthorized(tx, actor);
-        const [current] = await tx.select().from(orderAdmissionPolicy).where(eq(orderAdmissionPolicy.id, "orders")).for("update");
-        if (!current || current.updatedAt.toISOString() !== parsed.data.version) throw new PolicyError("La configuración cambió. Actualiza la página antes de guardar.");
-        const previous = admissionPolicySchema.parse(Object.fromEntries(Object.keys(parsed.data.policy).map((key) => [key, current[key as keyof typeof current]])));
+        const [current] = await tx
+          .select()
+          .from(orderAdmissionPolicy)
+          .where(eq(orderAdmissionPolicy.id, "orders"))
+          .for("update");
+        if (!current || current.updatedAt.toISOString() !== parsed.data.version)
+          throw new PolicyError("La configuración cambió. Actualiza la página antes de guardar.");
+        const previous = admissionPolicySchema.parse(
+          Object.fromEntries(Object.keys(parsed.data.policy).map((key) => [key, current[key as keyof typeof current]])),
+        );
         if (JSON.stringify(previous) === JSON.stringify(parsed.data.policy)) return;
-        await tx.update(orderAdmissionPolicy).set({ ...parsed.data.policy, updatedBy: actor.email }).where(eq(orderAdmissionPolicy.id, "orders"));
+        await tx
+          .update(orderAdmissionPolicy)
+          .set({ ...parsed.data.policy, updatedBy: actor.email })
+          .where(eq(orderAdmissionPolicy.id, "orders"));
         await tx.insert(orderAdmissionChanges).values({ actorEmail: actor.email, previous, next: parsed.data.policy });
       });
     });
@@ -35,6 +45,9 @@ export async function saveAdmissionPolicyAction(input: unknown) {
   } catch (error) {
     if (error instanceof PolicyError) return { success: false, message: error.message };
     reportServerError("admission.settings", error);
-    return { success: false, message: "No se pudo guardar la configuración. Actualiza la página para comprobar su estado." };
+    return {
+      success: false,
+      message: "No se pudo guardar la configuración. Actualiza la página para comprobar su estado.",
+    };
   }
 }

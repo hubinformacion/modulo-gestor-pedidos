@@ -7,7 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-fields";
 import { registerSaleNumberSchema } from "@/modules/orders/domain/sale-documents";
 
-export function SaleNumberControls({ id, version, current, invoice }: {
+export function SaleNumberControls({
+  id,
+  version,
+  current,
+  invoice,
+}: {
   id: string;
   version: string;
   current: string | null;
@@ -21,9 +26,12 @@ export function SaleNumberControls({ id, version, current, invoice }: {
   const correcting = current !== null;
   const label = invoice ? "factura" : "boleta";
 
-  if (correcting && !editing) return (
-    <Button type="button" variant="outline" className="mt-3 h-10" onClick={() => setEditing(true)}>Corregir número</Button>
-  );
+  if (correcting && !editing)
+    return (
+      <Button type="button" variant="outline" className="mt-3 h-10" onClick={() => setEditing(true)}>
+        Corregir número
+      </Button>
+    );
 
   return (
     <form
@@ -42,11 +50,20 @@ export function SaleNumberControls({ id, version, current, invoice }: {
             const result = await notifyAction(() => registerSaleNumberAction(parsed.data), {
               loading: { title: "Registrando el número", description: `Guardamos la referencia de la ${label}.` },
               success: (outcome) => ({ title: "Número registrado", description: outcome.message }),
-              error: { title: "No se pudo guardar el número", description: "Conserva la referencia y actualiza el pedido." },
+              error: {
+                title: "No se pudo guardar el número",
+                description: "Conserva la referencia y actualiza el pedido.",
+              },
             });
             if (!result.success) setError(result.message);
-            else { setEditing(false); setNumber(""); setReason(""); }
-          } catch { setError("No pudimos confirmar el registro. Actualiza el pedido antes de reintentar."); }
+            else {
+              setEditing(false);
+              setNumber("");
+              setReason("");
+            }
+          } catch {
+            setError("No pudimos confirmar el registro. Actualiza el pedido antes de reintentar.");
+          }
         });
       }}
     >
@@ -64,14 +81,46 @@ export function SaleNumberControls({ id, version, current, invoice }: {
       />
       {correcting ? (
         <div>
-          <label htmlFor={`sale-reason-${id}`} className="mb-2 block text-xs font-medium">Motivo de la corrección</label>
-          <textarea id={`sale-reason-${id}`} value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} required disabled={pending} className="min-h-20 w-full rounded-md border border-input p-3 text-sm" />
+          <label htmlFor={`sale-reason-${id}`} className="mb-2 block text-xs font-medium">
+            Motivo de la corrección
+          </label>
+          <textarea
+            id={`sale-reason-${id}`}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            minLength={5}
+            maxLength={500}
+            required
+            disabled={pending}
+            className="min-h-20 w-full rounded-md border border-input p-3 text-sm"
+          />
         </div>
       ) : null}
-      {error ? <p role="alert" className="text-xs leading-5 text-destructive">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs leading-5 text-destructive">
+          {error}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" className="h-10" disabled={pending}>{pending ? "Guardando…" : correcting ? "Guardar corrección" : "Registrar número"}</Button>
-        {correcting ? <Button type="button" variant="outline" className="h-10" disabled={pending} onClick={() => { setEditing(false); setNumber(""); setReason(""); setError(""); }}>Cancelar</Button> : null}
+        <Button type="submit" className="h-10" disabled={pending}>
+          {pending ? "Guardando…" : correcting ? "Guardar corrección" : "Registrar número"}
+        </Button>
+        {correcting ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10"
+            disabled={pending}
+            onClick={() => {
+              setEditing(false);
+              setNumber("");
+              setReason("");
+              setError("");
+            }}
+          >
+            Cancelar
+          </Button>
+        ) : null}
       </div>
     </form>
   );

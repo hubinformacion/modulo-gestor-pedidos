@@ -22,10 +22,16 @@ export default async function ComplimentaryOrderPage() {
   const [catalog, campuses] = await Promise.all([getComplimentaryCatalog(), getActiveCampuses()]);
   return (
     <div className="min-w-0 space-y-6">
-      <WorkspacePageHeading title="Pedido gratuito" description="Registra las publicaciones y el destino de la distribución. Al guardar, se solicita el comprobante a Tesorería."
-        actions={<Link href="/admin/pedidos" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
-          <ArrowLeft aria-hidden="true" />Volver a pedidos
-        </Link>} />
+      <WorkspacePageHeading
+        title="Pedido gratuito"
+        description="Registra las publicaciones y el destino de la distribución. Al guardar, se solicita el comprobante a Tesorería."
+        actions={
+          <Link href="/admin/pedidos" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+            <ArrowLeft aria-hidden="true" />
+            Volver a pedidos
+          </Link>
+        }
+      />
       <ComplimentaryOrderForm catalog={catalog} campuses={campuses} createOrder={createComplimentaryOrderAction} />
     </div>
   );

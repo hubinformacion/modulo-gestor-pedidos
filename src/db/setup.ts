@@ -48,13 +48,21 @@ SELECT jsonb_build_object(
   ) ORDER BY c.relname) FROM pg_sequence s JOIN pg_class c ON c.oid = s.seqrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1), '[]'::jsonb)
 ) AS definition`;
 
-type Catalog = { tables: unknown[]; enums: unknown[]; sequences: unknown[]; functions: unknown[]; custom_types: unknown[] };
+type Catalog = {
+  tables: unknown[];
+  enums: unknown[];
+  sequences: unknown[];
+  functions: unknown[];
+  custom_types: unknown[];
+};
 async function describe(client: PoolClient, namespace: string) {
   // An identical search_path makes pg_get_* qualify both schemas consistently.
   await client.query("SET LOCAL search_path TO pg_catalog");
   const result = await client.query<{ definition: Catalog }>(catalogQuery, [namespace]);
   const definition = result.rows[0].definition;
-  const serialized = JSON.stringify(definition).replaceAll(`\\\"${namespace}\\\".`, "@schema.").replaceAll(`${namespace}.`, "@schema.");
+  const serialized = JSON.stringify(definition)
+    .replaceAll(`\\\"${namespace}\\\".`, "@schema.")
+    .replaceAll(`${namespace}.`, "@schema.");
   return { definition, serialized };
 }
 async function apply(client: PoolClient, namespace: string, source: string) {
@@ -69,15 +77,25 @@ async function setup() {
   const source = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
   const privilegedUrl = process.env.DATABASE_SETUP_URL?.trim();
   if (privilegedUrl && !/^postgres(ql)?:$/.test(new URL(privilegedUrl).protocol)) throw new Error("INVALID_SETUP_URL");
-  const pool = new Pool({ connectionString: privilegedUrl || getDatabaseUrl(), connectionTimeoutMillis: 10_000, query_timeout: 90_000, max: 1 });
-  pool.on("error", () => { console.error("DB_INSTALL_CONNECTION_ERROR"); });
+  const pool = new Pool({
+    connectionString: privilegedUrl || getDatabaseUrl(),
+    connectionTimeoutMillis: 10_000,
+    query_timeout: 90_000,
+    max: 1,
+  });
+  pool.on("error", () => {
+    console.error("DB_INSTALL_CONNECTION_ERROR");
+  });
   let client: PoolClient | undefined;
   let began = false;
   let committing = false;
   try {
     client = await pool.connect();
-    client.on("error", () => { console.error("DB_INSTALL_CONNECTION_ERROR"); });
-    await client.query("BEGIN"); began = true;
+    client.on("error", () => {
+      console.error("DB_INSTALL_CONNECTION_ERROR");
+    });
+    await client.query("BEGIN");
+    began = true;
     await client.query("SET LOCAL lock_timeout = '10s'");
     await client.query("SET LOCAL statement_timeout = '60s'");
     await client.query("SELECT pg_advisory_xact_lock(hashtext('gestor-pedidos-setup'))");
@@ -95,29 +113,53 @@ async function setup() {
     if (!empty && actual.serialized !== expected.serialized) throw new Error("DB_SCHEMA_INCOMPATIBLE");
     if (empty) {
       await apply(client, "public", source);
-      if ((await describe(client, "public")).serialized !== expected.serialized) throw new Error("DB_SCHEMA_INCOMPATIBLE");
+      if ((await describe(client, "public")).serialized !== expected.serialized)
+        throw new Error("DB_SCHEMA_INCOMPATIBLE");
     }
     await client.query("SET LOCAL search_path TO public, pg_catalog");
     const added = await seedConfiguration(drizzle({ client }));
     committing = true;
-    await client.query("COMMIT"); began = false;
-    console.info(`Instalación ${empty ? "creada" : "compatible, conservada"}. Nuevos registros: maestro ${added.master}, cuentas ${added.accounts}, campus ${added.campuses}.`);
+    await client.query("COMMIT");
+    began = false;
+    console.info(
+      `Instalación ${empty ? "creada" : "compatible, conservada"}. Nuevos registros: maestro ${added.master}, cuentas ${added.accounts}, campus ${added.campuses}.`,
+    );
   } catch (error) {
-    if (client && began && !committing) { try { await client.query("ROLLBACK"); } catch { /* Connection is destroyed below. */ } }
+    if (client && began && !committing) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        /* Connection is destroyed below. */
+      }
+    }
     if (committing) console.error("No se pudo confirmar el resultado del commit. Revisa la BD antes de repetir.");
     throw error;
   } finally {
-    try { client?.release(true); } catch { console.error("DB_INSTALL_RELEASE_UNCONFIRMED"); }
+    try {
+      client?.release(true);
+    } catch {
+      console.error("DB_INSTALL_RELEASE_UNCONFIRMED");
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await Promise.race([pool.end(), new Promise<void>((_resolve, reject) => { timer = setTimeout(() => reject(new Error("DB_CLOSE_TIMEOUT")), 3_000); })]);
-    } catch { console.error("DB_INSTALL_CLOSE_UNCONFIRMED"); }
-    finally { if (timer) clearTimeout(timer); }
+      await Promise.race([
+        pool.end(),
+        new Promise<void>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error("DB_CLOSE_TIMEOUT")), 3_000);
+        }),
+      ]);
+    } catch {
+      console.error("DB_INSTALL_CLOSE_UNCONFIRMED");
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 }
 setup().catch((error: unknown) => {
-  console.error(error instanceof Error && error.message === "DB_SCHEMA_INCOMPATIBLE"
-    ? "El esquema existente no coincide con esta versión. No se instaló ni sembró información. Revisa una actualización explícita; no borres la BD."
-    : "No se completó la instalación. Revisa conexión, permisos y esquema. No se imprimen SQL, datos ni credenciales.");
+  console.error(
+    error instanceof Error && error.message === "DB_SCHEMA_INCOMPATIBLE"
+      ? "El esquema existente no coincide con esta versión. No se instaló ni sembró información. Revisa una actualización explícita; no borres la BD."
+      : "No se completó la instalación. Revisa conexión, permisos y esquema. No se imprimen SQL, datos ni credenciales.",
+  );
   process.exitCode = 1;
 });

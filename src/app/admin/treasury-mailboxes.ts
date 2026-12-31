@@ -22,22 +22,39 @@ export async function saveTreasuryMailboxAction(input: unknown) {
       const actor = await getAuthorizedSession(db, requestHeaders);
       return db.transaction(async (tx) => {
         await assertCurrentMaster(tx, actor);
-        const [current] = await tx.select().from(treasuryMailboxes).where(eq(treasuryMailboxes.publisherImprint, imprint));
+        const [current] = await tx
+          .select()
+          .from(treasuryMailboxes)
+          .where(eq(treasuryMailboxes.publisherImprint, imprint));
         if ((current?.email ?? "") !== previousEmail) {
           return { success: false, message: "El buzón cambió. Actualiza la página antes de guardar." };
         }
         if (email === previousEmail) return { success: true, message: "El buzón ya está actualizado." };
         if (email) {
-          const [manager] = await tx.select({ email: authorizedEmails.email }).from(authorizedEmails).where(eq(authorizedEmails.email, email));
+          const [manager] = await tx
+            .select({ email: authorizedEmails.email })
+            .from(authorizedEmails)
+            .where(eq(authorizedEmails.email, email));
           if (manager || email === process.env.GOOGLE_OWNER_EMAIL?.trim().toLowerCase()) {
-            return { success: false, message: "Usa un buzón distinto de los correos autorizados y del remitente institucional." };
+            return {
+              success: false,
+              message: "Usa un buzón distinto de los correos autorizados y del remitente institucional.",
+            };
           }
-          await tx.insert(treasuryMailboxes).values({ publisherImprint: imprint, email })
-            .onConflictDoUpdate({ target: treasuryMailboxes.publisherImprint, set: { email, createdAt: new Date(), updatedAt: new Date() } });
+          await tx
+            .insert(treasuryMailboxes)
+            .values({ publisherImprint: imprint, email })
+            .onConflictDoUpdate({
+              target: treasuryMailboxes.publisherImprint,
+              set: { email, createdAt: new Date(), updatedAt: new Date() },
+            });
         } else {
           await tx.delete(treasuryMailboxes).where(eq(treasuryMailboxes.publisherImprint, imprint));
         }
-        await writeManagementAudit(tx, actor, "MAILBOX_CHANGED", "treasury_mailbox", imprint, { previous: current?.email ?? null, next: email || null });
+        await writeManagementAudit(tx, actor, "MAILBOX_CHANGED", "treasury_mailbox", imprint, {
+          previous: current?.email ?? null,
+          next: email || null,
+        });
         return { success: true, message: email ? "Buzón actualizado." : "Buzón retirado." };
       });
     });

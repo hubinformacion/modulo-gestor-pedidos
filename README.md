@@ -111,6 +111,7 @@ Administración se abre en una pestaña propia, con sesión Google y autorizaci�
 ## Mantenimiento y seguridad
 
 ```bash
+pnpm format
 pnpm lint
 pnpm typecheck
 pnpm build

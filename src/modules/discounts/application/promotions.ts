@@ -8,6 +8,10 @@ import type { z } from "zod";
 export async function savePromotion(db: Database, actor: AuthorizedActor, data: z.infer<typeof promotionSchema>) {
   return db.transaction((tx) => savePromotionRecord(tx, actor, data));
 }
-export async function deletePromotion(db: Database, actor: AuthorizedActor, data: z.infer<typeof deletePromotionSchema>) {
+export async function deletePromotion(
+  db: Database,
+  actor: AuthorizedActor,
+  data: z.infer<typeof deletePromotionSchema>,
+) {
   return db.transaction((tx) => deletePromotionRecord(tx, actor, data));
 }

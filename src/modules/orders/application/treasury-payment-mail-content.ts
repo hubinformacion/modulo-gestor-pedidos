@@ -26,21 +26,26 @@ export function buildTreasuryPaymentMail(input: TreasuryPaymentMail) {
   const subject = input.isComplimentary ? `${title} · Operación sin costo` : title;
   const greeting = "Estimado equipo de Tesorería Recaudación:";
   const requestStart = "Solicitamos emitir y enviar la";
-  const requestEnd = "al correo del cliente. Por favor, remítannos el número del comprobante emitido en respuesta a este correo.";
+  const requestEnd =
+    "al correo del cliente. Por favor, remítannos el número del comprobante emitido en respuesta a este correo.";
   const note = input.isComplimentary
     ? "Esta operación corresponde a una distribución gratuita. Los importes son S/ 0.00 y no hubo depósito del cliente."
     : "Adjuntamos el comprobante de depósito presentado por el cliente.";
   const money = (amount: string) => formatMoney(toCents(amount));
   const fiscal: EmailDetail[] = [
-    ...(input.billingRuc ? [
-      ["RUC", input.billingRuc],
-      ["Razón social", input.billingBusinessName ?? ""],
-      ["Dirección fiscal", input.billingAddress ?? ""],
-    ] satisfies EmailDetail[] : [
-      ["DNI / documento", input.customerDocument],
-      ["Nombres y apellidos", input.customerName],
-      ...(input.deliveryType === "delivery" ? [["Dirección de entrega", input.deliveryAddress] satisfies EmailDetail] : []),
-    ] satisfies EmailDetail[]),
+    ...(input.billingRuc
+      ? ([
+          ["RUC", input.billingRuc],
+          ["Razón social", input.billingBusinessName ?? ""],
+          ["Dirección fiscal", input.billingAddress ?? ""],
+        ] satisfies EmailDetail[])
+      : ([
+          ["DNI / documento", input.customerDocument],
+          ["Nombres y apellidos", input.customerName],
+          ...(input.deliveryType === "delivery"
+            ? [["Dirección de entrega", input.deliveryAddress] satisfies EmailDetail]
+            : []),
+        ] satisfies EmailDetail[])),
     ["Teléfono", input.customerPhone],
     ["Correo", input.customerEmail],
   ];
@@ -50,17 +55,23 @@ export function buildTreasuryPaymentMail(input: TreasuryPaymentMail) {
     ["Total", money(input.total), "strong"],
   ];
   const cell = "padding:9px 6px;border-bottom:1px solid #e4e4e7;font-size:12px;vertical-align:top";
-  const totalsRows = amounts.map(([label, value, tone]) => {
-    const emphasis = tone === "strong" ? ";background:#f5effc;color:#4b0786;font-weight:700" : "";
-    return `<tr>
+  const totalsRows = amounts
+    .map(([label, value, tone]) => {
+      const emphasis = tone === "strong" ? ";background:#f5effc;color:#4b0786;font-weight:700" : "";
+      return `<tr>
       <th scope="row" colspan="3" align="right" style="${cell};font-weight:500${emphasis}">${escapeHtml(label)}</th>
       <td align="right" style="${cell};white-space:nowrap${emphasis}">${escapeHtml(value)}</td>
     </tr>`;
-  }).join("");
-  const rows = input.items.map(({ title, quantity, unitPrice, subtotal }) => `<tr>
+    })
+    .join("");
+  const rows = input.items
+    .map(
+      ({ title, quantity, unitPrice, subtotal }) => `<tr>
     <td style="${cell};overflow-wrap:anywhere">${escapeHtml(title)}</td><td align="right" style="${cell}">${quantity}</td>
     <td align="right" style="${cell};white-space:nowrap">${escapeHtml(money(unitPrice))}</td><td align="right" style="${cell};white-space:nowrap">${escapeHtml(money(subtotal))}</td>
-  </tr>`).join("");
+  </tr>`,
+    )
+    .join("");
   const html = emailShell({
     title,
     logoCid: input.logoCid,
@@ -78,9 +89,20 @@ export function buildTreasuryPaymentMail(input: TreasuryPaymentMail) {
     </table>
     ${input.isComplimentary ? "" : emailNote(note)}`,
   });
-  const text = [title, greeting, `${requestStart} ${type} ${requestEnd}`, ...(input.isComplimentary ? [note] : []), "Datos del cliente",
-    ...fiscal.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`), "Detalle del pedido",
-    ...input.items.map(({ title, quantity, unitPrice, subtotal }) => `${quantity} × ${title} · ${money(unitPrice)} por unidad · ${money(subtotal)}`),
-    ...amounts.map(([label, value]) => `${label}: ${value}`), ...(input.isComplimentary ? [] : [note])].join("\n");
+  const text = [
+    title,
+    greeting,
+    `${requestStart} ${type} ${requestEnd}`,
+    ...(input.isComplimentary ? [note] : []),
+    "Datos del cliente",
+    ...fiscal.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`),
+    "Detalle del pedido",
+    ...input.items.map(
+      ({ title, quantity, unitPrice, subtotal }) =>
+        `${quantity} × ${title} · ${money(unitPrice)} por unidad · ${money(subtotal)}`,
+    ),
+    ...amounts.map(([label, value]) => `${label}: ${value}`),
+    ...(input.isComplimentary ? [] : [note]),
+  ].join("\n");
   return { subject, html, text };
 }

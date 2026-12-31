@@ -1,2 +1,4 @@
 import { InventorySkeleton } from "@/components/loading/screen-skeleton";
-export default function Loading() { return <InventorySkeleton />; }
+export default function Loading() {
+  return <InventorySkeleton />;
+}

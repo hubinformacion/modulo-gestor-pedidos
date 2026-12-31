@@ -20,7 +20,11 @@ export function CustomerProgress({ order, panels }: { order: ProgressOrder; pane
   const progress = orderProgress(order);
   const steps = [order.isComplimentary ? "Comprobantes" : "Pago", "Distribución", "Entrega"];
   const [selected, setSelected] = useState(Math.max(0, progress.index));
-  const wide = useSyncExternalStore(subscribeToWidth, () => window.matchMedia(wideView).matches, () => false);
+  const wide = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(wideView).matches,
+    () => false,
+  );
   const delivered = order.orderStatus === "ENTREGADO";
   const canNavigate = () => !document.querySelector('[data-order-editing="true"]');
 
@@ -35,10 +39,15 @@ export function CustomerProgress({ order, panels }: { order: ProgressOrder; pane
       <Tabs.Root
         value={selected}
         orientation={wide ? "vertical" : "horizontal"}
-        onValueChange={(value) => { if (typeof value === "number" && canNavigate()) setSelected(value); }}
+        onValueChange={(value) => {
+          if (typeof value === "number" && canNavigate()) setSelected(value);
+        }}
         className="grid min-w-0 items-start gap-4 min-[1120px]:grid-cols-[8.5rem_minmax(0,1fr)] min-[1120px]:gap-5 min-[1320px]:grid-cols-[10rem_minmax(0,1fr)] min-[1320px]:gap-6"
       >
-        <Tabs.List aria-label="Etapas de tu pedido" className="grid min-w-0 grid-cols-3 divide-x divide-border rounded-sm border border-border bg-white min-[1120px]:sticky min-[1120px]:top-5 min-[1120px]:grid-cols-1 min-[1120px]:divide-x-0 min-[1120px]:divide-y">
+        <Tabs.List
+          aria-label="Etapas de tu pedido"
+          className="grid min-w-0 grid-cols-3 divide-x divide-border rounded-sm border border-border bg-white min-[1120px]:sticky min-[1120px]:top-5 min-[1120px]:grid-cols-1 min-[1120px]:divide-x-0 min-[1120px]:divide-y"
+        >
           {steps.map((step, index) => {
             const current = index === progress.index;
             const complete = delivered || index < progress.index;
@@ -52,7 +61,18 @@ export function CustomerProgress({ order, panels }: { order: ProgressOrder; pane
                   selected === index && "border-primary bg-secondary/70 text-primary hover:bg-secondary/70",
                 )}
               >
-                <span className={cn("grid size-5 shrink-0 place-items-center rounded-sm border border-border text-[.6875rem] tabular-nums", current ? "border-primary bg-primary text-white" : complete ? "border-primary/25 bg-secondary text-primary" : "bg-muted/50")}>{index + 1}</span>
+                <span
+                  className={cn(
+                    "grid size-5 shrink-0 place-items-center rounded-sm border border-border text-[.6875rem] tabular-nums",
+                    current
+                      ? "border-primary bg-primary text-white"
+                      : complete
+                        ? "border-primary/25 bg-secondary text-primary"
+                        : "bg-muted/50",
+                  )}
+                >
+                  {index + 1}
+                </span>
                 {step}
               </Tabs.Tab>
             );
@@ -73,9 +93,27 @@ export function CustomerProgress({ order, panels }: { order: ProgressOrder; pane
             </Tabs.Panel>
           ))}
           <div className="flex min-h-14 items-center justify-between gap-2 border-t border-border bg-muted/40 px-4 py-1.5 sm:px-5">
-            <button type="button" disabled={selected === 0} className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:invisible" onClick={() => moveTo(selected - 1)}><ChevronLeft className="size-3.5" aria-hidden="true" />Anterior</button>
-            <span className="text-center text-xs text-muted-foreground">Etapa {selected + 1} de {steps.length}</span>
-            <button type="button" disabled={selected === steps.length - 1} className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-primary hover:underline disabled:invisible" onClick={() => moveTo(selected + 1)}>Siguiente<ChevronRight className="size-3.5" aria-hidden="true" /></button>
+            <button
+              type="button"
+              disabled={selected === 0}
+              className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:invisible"
+              onClick={() => moveTo(selected - 1)}
+            >
+              <ChevronLeft className="size-3.5" aria-hidden="true" />
+              Anterior
+            </button>
+            <span className="text-center text-xs text-muted-foreground">
+              Etapa {selected + 1} de {steps.length}
+            </span>
+            <button
+              type="button"
+              disabled={selected === steps.length - 1}
+              className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-primary hover:underline disabled:invisible"
+              onClick={() => moveTo(selected + 1)}
+            >
+              Siguiente
+              <ChevronRight className="size-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </Tabs.Root>

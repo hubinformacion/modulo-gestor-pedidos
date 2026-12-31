@@ -13,17 +13,22 @@ export function StoredAttachmentPreview({ url, name }: { url: string; name: stri
   useEffect(() => {
     if (!host.current || visible) return;
     // Hidden order steps and closed history do not request private file bytes.
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setVisible(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: "120px" });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "120px" },
+    );
     observer.observe(host.current);
     return () => observer.disconnect();
   }, [visible]);
 
-  return <div ref={host} className="mt-2 min-h-10 min-w-0">
-    {visible ? <OrderFilePond label={`Vista previa de ${name}`} mode="readonly" entries={entries} /> : null}
-  </div>;
+  return (
+    <div ref={host} className="mt-2 min-h-10 min-w-0">
+      {visible ? <OrderFilePond label={`Vista previa de ${name}`} mode="readonly" entries={entries} /> : null}
+    </div>
+  );
 }

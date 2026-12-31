@@ -22,7 +22,8 @@ async function changeRate(input: unknown, remove: boolean) {
         await assertAuthorized(tx, actor);
         const { zone, version } = parsed.data;
         const [current] = await tx.select().from(deliveryRates).where(eq(deliveryRates.zone, zone)).for("update");
-        if (current ? current.updatedAt.toISOString() !== version : Boolean(version)) throw new RateError("La tarifa cambió. Actualiza la configuración.");
+        if (current ? current.updatedAt.toISOString() !== version : Boolean(version))
+          throw new RateError("La tarifa cambió. Actualiza la configuración.");
         if (remove) {
           if (!current) throw new RateError("La tarifa ya no existe.");
           await tx.delete(deliveryRates).where(eq(deliveryRates.zone, zone));
@@ -32,15 +33,41 @@ async function changeRate(input: unknown, remove: boolean) {
           if (current) await tx.update(deliveryRates).set(values).where(eq(deliveryRates.zone, zone));
           else await tx.insert(deliveryRates).values(values);
         }
-        await writeManagementAudit(tx, actor, remove ? "DELIVERY_RATE_DELETED" : "DELIVERY_RATE_SAVED", "delivery_rate", zone, { previous: current ? { price: current.price, status: current.status } : null, next: remove ? null : deliveryRateSchema.parse(input) });
+        await writeManagementAudit(
+          tx,
+          actor,
+          remove ? "DELIVERY_RATE_DELETED" : "DELIVERY_RATE_SAVED",
+          "delivery_rate",
+          zone,
+          {
+            previous: current ? { price: current.price, status: current.status } : null,
+            next: remove ? null : deliveryRateSchema.parse(input),
+          },
+        );
       });
     });
-    revalidatePath("/admin/configuracion/entregas"); revalidatePath("/pedido");
-    return { success: true, message: remove ? "Tarifa eliminada. Los pedidos anteriores conservan su costo." : "Tarifa guardada. Se aplicará a nuevas compras." };
+    revalidatePath("/admin/configuracion/entregas");
+    revalidatePath("/pedido");
+    return {
+      success: true,
+      message: remove
+        ? "Tarifa eliminada. Los pedidos anteriores conservan su costo."
+        : "Tarifa guardada. Se aplicará a nuevas compras.",
+    };
   } catch (error) {
     if (!(error instanceof RateError || error instanceof AccessError)) reportServerError("delivery.rate.change", error);
-    return { success: false, message: error instanceof RateError || error instanceof AccessError ? error.message : "No se pudo guardar la tarifa. Actualiza y reintenta." };
+    return {
+      success: false,
+      message:
+        error instanceof RateError || error instanceof AccessError
+          ? error.message
+          : "No se pudo guardar la tarifa. Actualiza y reintenta.",
+    };
   }
 }
-export async function saveDeliveryRateAction(input: unknown) { return changeRate(input, false); }
-export async function deleteDeliveryRateAction(input: unknown) { return changeRate(input, true); }
+export async function saveDeliveryRateAction(input: unknown) {
+  return changeRate(input, false);
+}
+export async function deleteDeliveryRateAction(input: unknown) {
+  return changeRate(input, true);
+}

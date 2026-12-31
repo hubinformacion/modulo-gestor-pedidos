@@ -11,7 +11,12 @@ export async function GET(request: Request) {
   if (!parsed.success) return Response.json({ error: "JOBS_NOT_CONFIGURED" }, { status: 503, headers });
   const received = Buffer.from(request.headers.get("authorization") ?? "");
   const expected = Buffer.from(`Bearer ${parsed.data}`);
-  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return Response.json({ error: "UNAUTHORIZED" }, { status: 401, headers });
-  try { return Response.json(await processBackgroundJobs(), { headers }); }
-  catch (error) { reportServerError("jobs.failed", error); return Response.json({ error: "JOBS_FAILED" }, { status: 503, headers }); }
+  if (received.length !== expected.length || !timingSafeEqual(received, expected))
+    return Response.json({ error: "UNAUTHORIZED" }, { status: 401, headers });
+  try {
+    return Response.json(await processBackgroundJobs(), { headers });
+  } catch (error) {
+    reportServerError("jobs.failed", error);
+    return Response.json({ error: "JOBS_FAILED" }, { status: 503, headers });
+  }
 }

@@ -20,8 +20,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es" className="antialiased">
       <body>
-        <a className="skip-link" href="#contenido">Ir al contenido</a>
-        <div id="app-content" className="flow-root">{children}</div>
+        <a className="skip-link" href="#contenido">
+          Ir al contenido
+        </a>
+        <div id="app-content" className="flow-root">
+          {children}
+        </div>
         <IframeHeightBridge allowedOrigins={getWordPressOrigins()} />
         <ToastProvider />
         <PerformanceInsights />

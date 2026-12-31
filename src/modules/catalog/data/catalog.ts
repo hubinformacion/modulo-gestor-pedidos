@@ -7,13 +7,20 @@ import { and, asc, eq, notLike } from "drizzle-orm";
 import "server-only";
 
 const catalogColumns = {
-  id: books.id, inventoryCode: books.inventoryCode, title: books.title,
-  author: books.author, publisherImprint: books.publisherImprint,
-  standardPrice: books.standardPrice, communityPrice: books.communityPrice, stock: books.stock,
+  id: books.id,
+  inventoryCode: books.inventoryCode,
+  title: books.title,
+  author: books.author,
+  publisherImprint: books.publisherImprint,
+  standardPrice: books.standardPrice,
+  communityPrice: books.communityPrice,
+  stock: books.stock,
 };
 
 function activeCatalog(db: ReadDatabase) {
-  return db.select(catalogColumns).from(books)
+  return db
+    .select(catalogColumns)
+    .from(books)
     .where(and(eq(books.status, "ACTIVO"), notLike(books.inventoryCode, "DEMO-%")))
     .orderBy(asc(books.publisherImprint), asc(books.title));
 }
@@ -24,10 +31,7 @@ export async function getComplimentaryCatalog(): Promise<CatalogBook[]> {
 
 export async function getPublicCatalog(): Promise<CatalogBook[]> {
   return withReadDatabase(async (db) => {
-    const [catalog, rules] = await Promise.all([
-      activeCatalog(db),
-      loadPromotionRules(db, new Date()),
-    ]);
+    const [catalog, rules] = await Promise.all([activeCatalog(db), loadPromotionRules(db, new Date())]);
     return decoratePromotions(catalog, rules);
   });
 }

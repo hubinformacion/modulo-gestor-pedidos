@@ -4,11 +4,26 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const staticRoutes = new Set([
-  "/", "/pedido", "/login", "/acceso", "/admin", "/admin/pedidos",
-  "/admin/pedidos/nuevo", "/admin/reporte", "/admin/inventario", "/admin/promociones", "/admin/cupones",
-  "/admin/configuracion", "/admin/configuracion/accesos", "/admin/configuracion/seguridad",
-  "/admin/configuracion/pagos", "/admin/configuracion/entregas", "/admin/configuracion/correos",
-  "/admin/configuracion/integraciones", "/admin/configuracion/arquitectura", "/admin/guia",
+  "/",
+  "/pedido",
+  "/login",
+  "/acceso",
+  "/admin",
+  "/admin/pedidos",
+  "/admin/pedidos/nuevo",
+  "/admin/reporte",
+  "/admin/inventario",
+  "/admin/promociones",
+  "/admin/cupones",
+  "/admin/configuracion",
+  "/admin/configuracion/accesos",
+  "/admin/configuracion/seguridad",
+  "/admin/configuracion/pagos",
+  "/admin/configuracion/entregas",
+  "/admin/configuracion/correos",
+  "/admin/configuracion/integraciones",
+  "/admin/configuracion/arquitectura",
+  "/admin/guia",
 ]);
 
 function redactMeasurement<T extends { url: string }>(event: T): T | null {
