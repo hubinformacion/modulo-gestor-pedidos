@@ -11,7 +11,7 @@ import "filepond/types/react";
 import "./filepond.css";
 
 const MAX_FILE_SIZE = 3 * 1024 * 1024;
-const template = appendEntryImageView(createFilePondEntryList(), { objectFit: "contain" });
+const template = appendEntryImageView(createFilePondEntryList(), { objectFit: "contain", justifyControls: "end" });
 
 type SaveFile = (file: File, uploadId: string) => Promise<string>;
 
