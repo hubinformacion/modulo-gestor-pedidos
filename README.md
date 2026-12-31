@@ -114,6 +114,7 @@ Administración se abre en una pestaña propia, con sesión Google y autorizaci�
 pnpm format
 pnpm lint
 pnpm typecheck
+pnpm test
 pnpm build
 ```
 

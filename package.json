@@ -9,6 +9,7 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "typecheck": "next typegen && tsc --noEmit",
     "db:auth:generate": "auth generate --config src/db/auth-schema.config.ts --output src/db/auth-schema.ts --yes",
     "db:seed": "tsx src/db/seed.ts",

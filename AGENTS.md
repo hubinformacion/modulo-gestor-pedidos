@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Proyecto y forma de trabajar
 
-Gestor de pedidos del Fondo Editorial Continental, versión 1.x en producción. Compra y seguimiento se incrustan en WordPress; la administración se abre en su propia pestaña.
+Gestor de pedidos del Fondo Editorial Continental, versión 1.x, desplegado y pendiente de su lanzamiento al público (31/12/2026). Compra y seguimiento se incrustan en WordPress; la administración se abre en su propia pestaña.
 
 - Producción: https://gestoreditorial.continental.edu.pe. WordPress: https://fondoeditorial.continental.edu.pe/pedido/.
 - El repositorio `hubinformacion/modulo-gestor-pedidos` es público. Cada push a `main` despliega en producción desde la cuenta institucional de Vercel; las demás ramas generan una vista previa. No hacer commit ni push sin que el usuario lo pida.
@@ -29,7 +29,8 @@ Gestor de pedidos del Fondo Editorial Continental, versión 1.x en producción. 
 
 - Node 26 LTS (`engines`) y exclusivamente pnpm con su lockfile. TypeScript estricto, App Router y Server Actions.
 - Prettier da formato: `pnpm format` antes de cada commit. ESLint comprueba los límites entre capas.
-- No crear suites automatizadas ni instalar frameworks de testing salvo petición explícita. Terminar los cambios y después ejecutar `pnpm lint`, `pnpm typecheck` y `pnpm build`.
+- Pruebas con `pnpm test` (`node:test`, sin framework) junto al código, en archivos `*.test.ts`. Cubren reglas puras de dominio; no conectan con BD, Google ni correo. Añadir una prueba al cambiar precios, descuentos, cancelación o vencimientos.
+- Terminar los cambios y después ejecutar `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`. GitHub Actions repite formato, lint, tipos y pruebas en cada push; no detiene el despliegue de Vercel.
 - Usar Context7, si está disponible, para la documentación de librerías, SDK, CLI y servicios. Para Next, leer la guía instalada en `node_modules/next/dist/docs`.
 - Actualizar dependencias comprobando compatibilidad y `pnpm audit`. TypeScript 7 y ESLint 10 esperan a que los admitan `eslint-config-next` y sus plugins. No añadir overrides globales ni forzar versiones inexistentes.
 
@@ -88,6 +89,7 @@ Gestor de pedidos del Fondo Editorial Continental, versión 1.x en producción. 
 - El delivery exige courier. El recojo exige una persona de apoyo activa, distinta del comprador. Entregar solo después de despachar.
 - La evidencia de entrega es opcional, privada y no cambia el estado hasta confirmar.
 - El comprador cancela en `PENDIENTE_PAGO` mientras ningún sello esté verificado. El gestor asignado anula en `PENDIENTE_PAGO` o `EN_PREPARACION`, con motivo. Desde `DESPACHADO` no se permite. El stock se restituye una sola vez. Las devoluciones de dinero son manuales.
+- Un pedido sin pago retiene stock hasta que se cancela. `domain/unpaid.ts` define cuándo se señala (7 días, sin pagos en revisión ni verificados) y `data/admin.ts` repite la regla en SQL: cambiar ambas. No hay cancelación automática.
 - Las notas internas son de solo inserción, admiten pedidos cerrados y nunca llegan a la consulta pública.
 - Los pedidos sin costo se crean solo en `/admin/pedidos/nuevo`: S/ 0.00 total, sin descuentos ni depósito, con stock, emisión y avisos a Tesorería.
 
@@ -108,7 +110,7 @@ Gestor de pedidos del Fondo Editorial Continental, versión 1.x en producción. 
 - Comprobantes: hasta ocho PDF/JPG/PNG de 3 MiB por sello. Validar tipo, firma, tamaño y hash en el servidor.
 - El intento guarda un ID de Drive reservado y el reintento lo reutiliza. No revalidar la ruta a mitad de un lote ni interrumpir el otro sello.
 - El token propietario es independiente del login. No ampliar los permisos de los gestores. Login y Drive siguen en Google con cualquier proveedor de correo.
-- Los gestores son lectores nominales de la carpeta. Registrar la intención en `drive_reader_grants` antes de llamar a Google. Al revocar, retirar solo lectores directos gestionados; nunca propietarios, editores, heredados ni manuales.
+- Los gestores son lectores nominales de la carpeta. Registrar la intención en `drive_reader_grants` antes de llamar a Google. Al revocar, retirar solo lectores directos gestionados; nunca propietarios, editores, heredados ni manuales. Las revocaciones van primero y el fallo de un correo no detiene a los demás.
 - El cron diario (`CRON_SECRET`) solo reconcilia permisos de Drive. No envía ni recupera correos.
 - La comprobación de Integraciones es manual y no envía mensajes, sube archivos ni cambia permisos.
 - Las guías de pago están en `src/resources/payment-guides` con sus nombres vigentes. Su contenido lo decide el responsable.
@@ -117,6 +119,7 @@ Gestor de pedidos del Fondo Editorial Continental, versión 1.x en producción. 
 
 - Los avisos se registran en la transacción y se envían después del commit, en la misma solicitud y una sola vez. No hay cola, reintento, reenvío ni recuperación. Un fallo queda en la auditoría y no revierte la operación.
 - Cada acción envía solo los avisos que acaba de crear. No reenviar un `ENVIADO`. Guardar la aceptación de Gmail antes de consultar los metadatos del hilo.
+- Los avisos al comprador responden en el hilo del pedido. Si el hilo no existe o no se puede verificar, o Gmail lo rechaza con 404, el aviso inicia una conversación nueva; si el primer correo falló, los siguientes continúan en ella. Ningún otro error permite un segundo envío.
 - `MAIL_PROVIDER` es `gmail` por defecto, con hilos y logo CID. `endpoint` usa mensajes independientes y logo HTTPS. Sin cambio automático entre ellos.
 - Mixtos: un acuse cuando ambos sellos tienen comprobante y una aprobación cuando ambos están verificados. Los rechazos salen por sello.
 - El comprobante recibido avisa solo a los gestores y excluye al comprador. Las copias a gestores requieren acceso vigente y anterior al evento.
