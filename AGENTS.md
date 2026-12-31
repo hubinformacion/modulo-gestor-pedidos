@@ -10,201 +10,137 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Proyecto y forma de trabajar
 
-Gestor operativo del Fondo Editorial Continental. Next.js en Vercel, compra/seguimiento embebidos en WordPress. Producción: https://gestoreditorial.continental.edu.pe; WordPress: https://fondoeditorial.continental.edu.pe/pedido/. La versión 1.0.0 cierra el módulo actual de pedidos y se publica desde main con etiqueta v1.0.0. El responsable confirma verificadas las pruebas de OAuth, Drive y restauración; registrar esa aceptación como declaración del responsable, no como ejecución del agente ni medición de RTO. La ampliación editorial y Azure se diseñan después de este cierre. El usuario autorizó un reinicio puntual para el lanzamiento. En adelante tratar los datos como operativos: no ejecutar nuevos borrados automáticos; futuros reinicios solo por petición explícita y reconciliando ACL de Drive. Cuando existan datos operativos, conservar historial incremental y no reescribir migraciones aplicadas. El usuario autoriza ajustes menores directamente en main; no crear ramas de fases, planes ni documentación histórica. Cambios de mayor alcance pueden aislarse si hace falta. Conservar el historial Git y eliminar únicamente ramas ya integradas. La instalación de producción usa un único esquema SQL y seed, sin historial de migraciones del desarrollo, por autorización explícita del usuario.
+Gestor de pedidos del Fondo Editorial Continental, versión 1.x en producción. Compra y seguimiento se incrustan en WordPress; la administración se abre en su propia pestaña.
 
-- Exclusivamente pnpm y su lockfile. TypeScript estricto, App Router y Server Actions.
-- No crear/ejecutar suites automatizadas ni instalar frameworks de testing salvo nueva solicitud explícita. Completar cambios antes de comprobar; lint/tipos/build puntuales, sin repeticiones innecesarias.
-- Código, utilidades, esquema SQL e instalador bajo src. Configuración raíz solo por convención de herramientas. No crear CLAUDE.md. README contiene instalación/operación; este archivo conserva contexto para agentes.
-- No versionar secretos, no imprimir SQL/params/tokens/archivos ni objetos crudos de Google/Drizzle. No fabricar catálogo, cuentas, coordenadas ni pedidos/mensajes de prueba. No modificar datos operativos para comprobar cambios sin que la tarea lo requiera.
-- Avisos operativos inmediatos, sin aprobación humana por mensaje, sin cola ni recuperación posterior de correo. Fallos quedan como auditoría y no se reenvían. Nunca reenviar ENVIADO ni pruebas que el usuario haya pedido descartar. No afirmar que algo se comprobó en producción si solo se validó localmente.
+- Producción: https://gestoreditorial.continental.edu.pe. WordPress: https://fondoeditorial.continental.edu.pe/pedido/.
+- El repositorio `hubinformacion/modulo-gestor-pedidos` es público. Cada push a `main` despliega en producción desde la cuenta institucional de Vercel; las demás ramas generan una vista previa. No hacer commit ni push sin que el usuario lo pida.
+- Los ajustes menores pueden ir directo a `main`. Aislar en una rama los cambios de mayor alcance y borrar solo ramas ya integradas. Conservar el historial Git.
+- README contiene instalación, operación, respaldo y lanzamiento. Este archivo guarda solo reglas vigentes: corregirlo al cambiar una regla, sin añadir historial. No crear CLAUDE.md, planes, fases ni informes históricos.
+- No afirmar que algo se comprobó en producción si solo se validó en local. Las pruebas de OAuth, Drive y restauración, y la del endpoint de correo, son declaraciones del responsable, no mediciones propias.
 
-## Context7 y Next
+### Datos y privacidad
 
-Para sintaxis/configuración/debug de librerías, SDK, API, CLI o servicios cloud, usar Context7: resolve-library-id primero, elegir match por nombre/relevancia/reputación y query-docs por concepto, con versión específica cuando corresponda. Preferirlo a web. No es necesario para refactorización, lógica de negocio, revisión ni scripts propios. Leer las guías pertinentes del Next instalado en node_modules/next/dist/docs antes de escribir código Next.
+- Los datos son operativos. No borrar, reiniciar ni modificar datos para comprobar cambios. Un reinicio exige petición explícita y reconciliar los permisos de Drive.
+- No fabricar catálogo, cuentas, coordenadas, pedidos, campañas ni mensajes. No enviar correos de prueba: solo el maestro los envía desde Configuración → Correos.
+- No versionar secretos. No imprimir SQL, parámetros, tokens, archivos ni objetos crudos de Google o Drizzle. En logs, solo `reportServerError` con códigos y etapas seguras.
+- No afirmar garantías sin evidencia: protección total contra DDoS, auditoría inmutable, cifrado de campo, entrega de correos o tiempos de recuperación.
 
-## Estructura y stack
+### Herramientas y comprobación
 
-- Monolito modular con arquitectura en capas. src/app: rutas y Server Actions; src/components: interfaz; src/modules: orders, catalog, discounts, access, settings y reporting, con domain (reglas/contratos), application (casos de uso) y data (consultas/persistencia). El dominio no depende de Next, BD ni integraciones; los módulos no importan app/components. ESLint comprueba estos límites. src/db mantiene conexión, esquema e instalación; src/shared contiene config (entorno), logging (diagnóstico seguro) y utils (funciones auxiliares puras), sin dependencias de módulos, BD, integraciones ni interfaz. No recrear lib/helpers como carpetas paralelas.
-- src/integrations: adaptadores técnicos Google, autenticación, correo y WordPress (receptor/plantilla/generador/bloque). Los textos y reglas de avisos pertenecen a los módulos; las guías locales se leen desde settings/data. src/resources/payment-guides: guías de pago operativas. public/isotipo.svg: favicon e interfaz; public/isotipo.png: logo CID de correos. src/resources/ubigeo: geografía nacional.
-- Better Auth + Drizzle + Neon, Google OAuth; googleapis/google-auth-library para propietario Drive/Gmail; Base UI/shadcn, Tailwind, FilePond, Sileo, boneyard-js (no boneyard), nanoid y Zod.
-- TI prevé migrar BD y archivos a Azure/Microsoft; el producto de BD y almacenamiento aún no está definido. No cambiar de proveedor ni mover datos por anticipado. La conexión actual usa el transporte de Neon: una migración requiere adaptar src/db y validar el dialecto elegido, no solo sustituir DATABASE_URL. El adaptador de archivos permanece en src/integrations; conservar IDs, hashes, historial y autorización al reemplazarlo.
-- shadcn es una herramienta de desarrollo. No hay generadores de iconos ni dependencia directa de Sharp. No hay simulador ni vista/seed DEMO de desarrollo; conservar filtros de seguridad para publicaciones históricas DEMO-% en BD.
+- Node 26 LTS (`engines`) y exclusivamente pnpm con su lockfile. TypeScript estricto, App Router y Server Actions.
+- Prettier da formato: `pnpm format` antes de cada commit. ESLint comprueba los límites entre capas.
+- No crear suites automatizadas ni instalar frameworks de testing salvo petición explícita. Terminar los cambios y después ejecutar `pnpm lint`, `pnpm typecheck` y `pnpm build`.
+- Usar Context7, si está disponible, para la documentación de librerías, SDK, CLI y servicios. Para Next, leer la guía instalada en `node_modules/next/dist/docs`.
+- Actualizar dependencias comprobando compatibilidad y `pnpm audit`. TypeScript 7 y ESLint 10 esperan a que los admitan `eslint-config-next` y sus plugins. No añadir overrides globales ni forzar versiones inexistentes.
 
-## Rutas, UI e integración
+## Arquitectura
 
-- /pedido: publicaciones → comprador → entrega → confirmación; encabezado funcional sin landing/logos. /seguimiento/[token]: público mediante nanoid32, no-index/no-referrer/no-store.
-- /admin redirige a /admin/pedidos. /admin/pedidos/[id] atiende; /admin/inventario edita en tabla; /admin/configuracion redirige a /admin/configuracion/accesos. Configuración tiene páginas propias de Accesos, Seguridad, Pagos, Entregas, Correos e Integraciones. /admin/promociones y /admin/cupones gestionan descuentos; ambas exclusivas de gestores. /admin/reporte resume pedidos, importes, tiempos y stock; exclusivo de gestores, sin cambiar la redirección de /admin.
-- Favicon local en public/isotipo.svg, reutilizado en login/sidebar y declarado mediante metadata.icons del layout raíz. El iframe no cambia el favicon de WordPress. public/isotipo.png es la única imagen CID de los correos: isotipo a la izquierda y Fondo Editorial a la derecha; sin iconos de estado ni generadores.
-- Inter por defecto, tema claro fijo, blanco y principal #6802C1; sello Instituto #e4000b. Usar Impeccable para cambios visuales respetando estos criterios. Mantener nombres operativos de sellos/cuentas/correos.
-- Confirmación muestra publicaciones/importes una única vez en resumen lateral, cupón colapsado debajo y facturación junto al resto de datos fiscales; encabezados de compra centrados. Mantener número visible en cada etapa de compra y seguimiento, incluso completadas.
-- Catálogo sin portada/SKU/comparación de tarifas, badges de sello y un precio aplicado. Costos solo en resumen. Consentimiento único con política enlazada y texto aceptado; botón Enviar pedido. Seguimiento con tabs Pago/Distribución/Entrega consultables incluso tras entrega/cancelación; información de envío solo en distribución/entrega, boletas/facturas descargables en Pago. Historial y avances con altura máxima/scroll accesible.
-- Distribución es el término visible; EN_PREPARACION sigue siendo el estado interno. Gestión en pasos numerados Atención/Pagos/Distribución/Entrega en una barra horizontal que distingue el paso seleccionado del paso operativo. Abrir el paso operativo según estado y permitir consultar los demás. Cada paso agrupa su acción y datos relacionados en paneles delimitados. Comprador y resumen en Atención, notas e historial en diálogos de cabecera; filtros desplegables de bandeja y Estado. Inventario alta/edición inline, eliminación con diálogo.
-- Iframe ocupa el contenedor WordPress completo. Bridge con ResizeObserver, orígenes por valor estables y ready→init→height; verificar origin/source, usar targetOrigin exacto, nunca enviar tokens/PII por postMessage. Overflow del documento hijo se desactiva solo tras handshake válido; scroll interno de historial permanece.
-- CSP frame-ancestors usa WORDPRESS_ORIGINS solo en compra y seguimiento, HTTPS salvo loopback, sin rutas/comodines. Sin X-Frame-Options contradictorio. No relajar auth/CORS/cookies para incrustar administración; usar pestaña propia de Vercel.
-- Correos enlazan a WordPress /pedido/#seguimiento/TOKEN; receptor acepta solo nanoid32 y abre ruta del origen fijo del iframe. Sin ?aviso. WORDPRESS_ORDER_URL sobreescribe página en otros entornos; el dominio confirmado tiene default. APP_URL define el origen de la aplicación y el baseURL explícito de Better Auth; no configurar BETTER_AUTH_URL. Navegación directa de seguimiento con Sec-Fetch-Dest=document puede redirigir al padre; iframe/RSC no.
-- Al cambiar receptor/protocolo, regenerar wordpress-pedido.html y recordar reemplazar el bloque WordPress. No afirmar que el bloque del sitio fue actualizado sin acceso/verificación.
+- Monolito modular en `src`:
+  - `app`: rutas y Server Actions.
+  - `components`: interfaz por área (orders, catalog, discounts, settings, access, reporting, guides), más `ui` genérico, `workspace` y `feedback`.
+  - `modules/{orders,catalog,discounts,access,settings,reporting}`: `domain` (reglas y contratos), `application` (casos de uso) y `data` (persistencia).
+  - `integrations`: adaptadores de Google, autenticación, correo y WordPress.
+  - `db`: conexión, esquema e instalación. `shared`: config, logging y utils, sin dependencias de negocio.
+  - `resources`: guías de pago y ubigeo.
+- El dominio no depende de Next, BD ni integraciones. Los módulos no importan `app` ni `components`. No recrear `lib`, `helpers`, `src/config` ni carpetas paralelas de componentes.
+- Stack: Better Auth, Drizzle, Neon, Google OAuth, googleapis, Base UI/shadcn, Tailwind, FilePond 5, Sileo, boneyard-js, Recharts, nanoid y Zod.
+- TI prevé migrar BD y archivos a Azure, sin producto definido. No cambiar de proveedor por anticipado. Al reemplazar Drive, conservar IDs, hashes, historial y autorización.
+
+### Base de datos
+
+- Lecturas de página con `withReadDatabase` (HTTP). Autenticación y transacciones con `withDatabase` (Pool WebSocket por petición, con cliente propio que se libera siempre).
+- Solo se reintenta la conexión fallida antes de ejecutar el trabajo. Nunca repetir transacciones, mutaciones, OAuth, renovación de sesión ni envíos ante un resultado ambiguo. Las llamadas a Google quedan fuera de los locks.
+- Normalizar los errores del driver antes de llegar a RSC. No cachear la autorización.
+- `schema.ts` es la fuente; `schema.sql` se regenera con `pnpm db:schema:export`. Las tablas de Better Auth se generan solo por CLI.
+- `pnpm db:setup` instala sobre una BD vacía o completa el seed de una compatible; no es un migrador ni corre en el build. No ejecutarlo contra la BD operativa para probar.
+- Un cambio de esquema con datos exige respaldo y un SQL incremental en `src/db/updates`, aplicado fuera del build con autorización. No reescribir ni repetir los ya aplicados: `20261020-pickup-support`, `20261021-delivery-rates` y `20261110-mail-endpoint` ya están en la BD configurada.
+- El seed inserta faltantes (maestro, cuatro cuentas, ocho campus, tarifas y límites) y nunca sobrescribe. Real es Huancayo - Instituto y San Carlos es Huancayo - Universidad.
+- En subconsultas correlacionadas, usar identificadores explícitos de `orders.id`: Drizzle puede quitar el calificador.
+- No comparar timestamps de PostgreSQL con `Date` para detectar cambios de cupones o promociones; usar la versión serializada.
 
 ## Autorización y sesiones
 
-- Sin registro abierto. authorized_emails en BD es autoridad. Solo maestro distribucionfe@continental.edu.pe añade/quita; no se elimina desde UI. Solo el personal autorizado de Fondo Editorial accede. Los destinatarios de Tesorería se configuran aparte y no reciben acceso.
-- En cada nuevo inicio OAuth de una identidad vinculada, el correo verificado del proveedor debe coincidir con el correo normalizado del usuario local seleccionado. Denegar cambios de dirección incluso si ambas siguen autorizadas; no trasladar roles ni renombrar identidades automáticamente. Un cambio institucional requiere conciliación explícita del vínculo y permisos.
-- Proxy/páginas/acciones validan sesión vigente, email verificado y autorización BD; una cookie o UI no concede permiso. Zod en cliente y cada acción. Acciones sensibles comprueban autorización nuevamente dentro de la transacción.
-- Revocación elimina sesiones y libera pedidos abiertos atómicamente; cerrados mantienen responsable e historial. Permisos Drive gestionados se retiran automáticamente con recuperación si falla Google.
-- Sesión siete días, updateAge un día; solo proxy renueva y reenvía Set-Cookie. RSC/actions leen sin refresh. Error temporal devuelve 503/reintento, no falso logout ni borrado de cookies. getSignedInSession reintenta una vez únicamente la lectura sin renovación ante fallos transitorios/FAILED_TO_GET_SESSION 500, usando un cliente nuevo para no reutilizar un WebSocket roto; nunca reintentar proxy renovador ni callbacks de mutación. Logger Better Auth captura código/etapa de causa envuelta de forma segura; no imprimir argumentos ni mensajes crudos. Mantener denegación en expiración/revocación.
-- Solo gestor asignado revisa pagos, despacha y confirma entrega. Autoasignación/versión/estado con lock evitan carreras. Identidad del actor viene de sesión, no cliente. No exponer nombre de gestor ni asignación/liberación al comprador; no enviar correo ASIGNADO.
+- No hay registro abierto. `authorized_emails` en BD es la autoridad; una cookie o la interfaz no conceden permiso. El maestro `distribucionfe@continental.edu.pe` es el único que gestiona accesos y no se elimina.
+- El maestro consulta pedidos y administra configuración, accesos e inventario, pero no atiende pedidos: `canAttendOrders` y `assertOrderOperator` lo reservan a los gestores. Tesorería solo recibe correo, sin acceso.
+- Proxy, páginas y acciones validan sesión vigente, correo verificado y autorización. Validar con Zod en cada acción y volver a comprobar el permiso dentro de la transacción. La identidad del actor viene de la sesión, nunca del cliente.
+- En cada OAuth, el correo verificado debe coincidir con el usuario local vinculado. No trasladar roles ni renombrar identidades automáticamente.
+- Revocar elimina sesiones y libera pedidos abiertos en una transacción; los cerrados conservan responsable e historial.
+- La sesión dura siete días y solo el proxy la renueva y reenvía `Set-Cookie`. Un fallo temporal devuelve 503, no cierra la sesión. `getAuthorizedSession` solo reintenta una vez la lectura sin renovación, con un cliente nuevo.
+- Solo el gestor asignado revisa pagos, despacha y confirma entrega. Asignación, versión y estado se comprueban con lock. No mostrar al comprador el nombre ni la asignación del gestor.
+- `management_audit` registra, en la misma transacción, cambios de accesos, buzones, cuentas, campus, tarifas, apoyo, inventario y descuentos, sin secretos ni objetos crudos. Es de solo inserción.
 
-## Invariantes de negocio y BD
+## Reglas de negocio
 
-- Sellos Universidad/Instituto con cuentas PEN propias. order_type deriva del carrito: solo_universidad/solo_instituto/mixto. Mixto exige dos depósitos; flete en Universidad solamente. Sello no aplicable empieza NO_APLICA.
-- Comunidad exige campus y correo @continental.edu.pe, community_price; general standard_price. Recalcular desde catálogo servidor, nunca aceptar importes cliente. numeric(12,2) como strings; cálculos en céntimos.
-- Recojo S/0 y biblioteca visible; Lima/Callao y provincia usan delivery_rates (inicialmente S/15 y S/25). Ubigeo deriva zona de provincias 1501/0701; departamento/provincia/distrito. Courier aproximado desde despacho: Lima/Callao tres días hábiles, provincia cinco.
-- Receptor comprador u otra persona con nombre/DNI/teléfono, validación/derivación servidor.
-- Creación, stock, items/registro de aviso en una transacción; stock insuficiente aborta todo. Número secuencial-año, año Lima, contador por año bloqueado (sin serial global). UUID de intento/hash evitan duplicar pedido/stock.
-- Pagos independientes. Solo EN_REVISION con comprobante reciente puede verificarse/rechazarse; motivo obligatorio de rechazo. Todos los requeridos VERIFICADO permiten EN_PREPARACION. Re-subida conserva el otro sello. Despacho desde distribución, courier obligatorio en delivery; recojo significa listo en biblioteca. Entrega solo tras despacho. Política aprobada: comprador cancela PENDIENTE_PAGO mientras ningún sello esté VERIFICADO, motivo opcional; gestor asignado anula PENDIENTE_PAGO/EN_PREPARACION, motivo obligatorio. Bloquear desde DESPACHADO. Lock de pedido y libros ordenados, CAS/version y stock_restored_at restituyen stock una vez; confirmación del comprador inline para que no quede fuera del viewport visible en iframe alto; preservar importes/documentos/historial/numeración. Devoluciones de dinero y documentos ya emitidos se gestionan manualmente. Cerrar emisión como ANULADA, omitir avisos pendientes obsoletos y notificar la cancelación al comprador en su hilo. Fondo Editorial coordina cualquier aviso a Tesorería por correo.
-- Snapshots de título/precio, cuentas/guía/consentimiento/dirección y ubicación. Campus dinámicos (library_location opcional, coordenadas/mapa), inactivos fuera de compra; referencias de pedidos impiden borrado. Pedidos legacy sin ubicación interna pueden usar campus vigente antes de fijar snapshot.
-- Notas internas append-only en order_activity NOTA_INTERNA, 3–2000 caracteres, autor/fecha; cualquier gestor personal autorizado puede añadir incluso a cerrados; el maestro solo consulta. No altera estado/versión ni envía correo. Consulta pública de actividad usa allowlist explícita y excluye notas.
-- Instalación aprobada: un único src/db/schema.sql generado desde schema.ts/auth-schema.ts; pnpm db:setup instala solo vacío o incorpora seed a estructura compatible. Compara definiciones PostgreSQL con referencia revertida; no actualiza estructuras existentes ni corre en build. Se retiraron migraciones/snapshots/journal y utilidades de reset de desarrollo. Cambios futuros sobre BD operativa requieren actualización incremental explícita y respaldada fuera del build; jamás resolver incompatibilidad borrando datos. Tablas Better Auth solo por CLI. Seed maestro/cuatro cuentas/ocho campus reales, sin libros ficticios.
+### Pedidos y precios
+
+- Sellos Universidad e Instituto con cuentas PEN propias. `order_type` se deriva del carrito. Un mixto exige dos depósitos y el flete va solo en Universidad. El sello no aplicable queda en `NO_APLICA`.
+- Comunidad exige campus y correo `@continental.edu.pe` y usa `community_price`; el resto, `standard_price`. Recalcular siempre en el servidor. Importes `numeric(12,2)` como string y cálculo en céntimos.
+- Recojo cuesta S/ 0. El delivery usa `delivery_rates` según la zona del ubigeo (1501/0701 es Lima/Callao). Zona ausente o inactiva bloquea la compra; nunca equivale a envío gratis.
+- Creación, stock, partidas y avisos van en una transacción. Los libros se bloquean ordenados por ID. El número es secuencial por año de Lima. El UUID y el hash del intento evitan duplicados; `expectedQuote` y un `couponCode` vacío quedan fuera del hash.
+- El pedido guarda snapshots de títulos, precios, cuentas, guía, consentimiento, dirección, ubicación, horario y tarifa. Editar la configuración no altera pedidos históricos; lo referenciado se desactiva, no se borra.
+- `formatOrderNumber` es solo presentación. No cambiar códigos, contadores, tokens ni hashes.
+- Los límites de admisión se editan en Configuración → Seguridad. Cuotas y stock se revierten juntos. No registrar la IP en claro.
+- Factura exige RUC, razón social y dirección fiscal.
+
+### Pagos, distribución y cierre
+
+- Los pagos son independientes por sello. Solo `EN_REVISION` con el comprobante más reciente se verifica o rechaza; el rechazo exige motivo. Con todos los requeridos en `VERIFICADO`, el pedido pasa a `EN_PREPARACION`, visible como Distribución.
+- El delivery exige courier. El recojo exige una persona de apoyo activa, distinta del comprador. Entregar solo después de despachar.
+- La evidencia de entrega es opcional, privada y no cambia el estado hasta confirmar.
+- El comprador cancela en `PENDIENTE_PAGO` mientras ningún sello esté verificado. El gestor asignado anula en `PENDIENTE_PAGO` o `EN_PREPARACION`, con motivo. Desde `DESPACHADO` no se permite. El stock se restituye una sola vez. Las devoluciones de dinero son manuales.
+- Las notas internas son de solo inserción, admiten pedidos cerrados y nunca llegan a la consulta pública.
+- Los pedidos sin costo se crean solo en `/admin/pedidos/nuevo`: S/ 0.00 total, sin descuentos ni depósito, con stock, emisión y avisos a Tesorería.
+
+### Promociones y cupones
+
+- Descuentos enteros de 1 a 99 %; 0 excluye a ese público. Vigencia con inicio inclusivo y fin exclusivo, en hora de Perú. Entre promociones superpuestas gana la mayor por título, sin sumar.
+- Promoción y cupón no se combinan: gana el mayor ahorro y el empate conserva promociones sin consumir cupón. Redondear una vez por unidad, nunca sobre el envío. Un precio positivo conserva al menos un céntimo.
+- El cupón se consume al crear el pedido y se libera una vez al cancelar sin pagos verificados. Tras cualquier uso no se borra ni cambia de código. Bloquear el cupón después de los libros.
+- No borrar campañas con compras: desactivarlas.
+
+### Reporte
+
+- Período máximo de 366 días en hora de Perú. Solicitado y verificado excluyen cancelados; verificado suma únicamente los sellos `VERIFICADO`. No es un ingreso contable.
+- Pendientes y stock actuales no dependen del período. Excluir `DEMO-%`. Agregar en SQL y no enviar pedidos ni datos personales a las gráficas.
 
 ## Archivos y Google
 
-- Una zona FilePond por sello (dos mixtos), hasta ocho PDF/JPG/PNG de 3 MiB cada uno. Usar FilePond 5 con previsualizaciones dentro de las filas de carga. Las imágenes se orientan por sus metadatos y el PDF se muestra por primera página con PDF.js local. Permitir reordenar el lote antes de confirmar. La confirmación inicia la carga y el sello pasa a EN_REVISION. Al completar el lote, solo queda el acuse. Rechazar habilita una nueva carga. Validar MIME, firma, tamaño y hash en servidor.
-- Intentos durables con ID Drive reservado, reintento reutiliza. Google fuera de locks, try/catch y un reintento. Fallo mantiene selección; no revalidar ruta a mitad del lote ni interrumpir el otro sello. Botón de actualizar bloqueado durante edición/carga.
-- Evidencia opcional de entrega/recojo: JPG/PNG hasta 3 MiB, FilePond automático; conservar nombre físico pickup_evidence y API previa por compatibilidad. Solo asignado en DESPACHADO sube para ambas modalidades, sin cambiar estado/versión ni enviar correo. ID/hash/actor/fechas persistidos; una carga lista aparece tras recargar antes de cierre. Confirmar entrega recibe evidenceId, valida pertenencia/lista y asocia en transacción con estado/historial/aviso. Conserva autor original, sin bytes/Google desde cierre. Privada solo administración.
-- Carpeta Drive con lectores nominados de authorized_emails de rol gestor, sin permisos públicos. Antes de revocar, consultar el rol/origen vigente: eliminar solo readers directos, nunca owners/writers/organizadores/permisos heredados; tampoco registrar esos permisos como gestionados. drive_reader_grants conserva revocaciones pendientes; sincronizar al gestionar autorizados y cron, no cada render. Enlaces directos Drive para gestor, sin visor/proxy local.
-- Token propietario independiente del login, scopes drive/gmail.send/gmail.metadata. No añadir scopes de propietario a gestores. Credenciales solo env; conservar refresh token del mismo cliente si válido. External/Testing puede caducar a siete días.
-- Gmail multipart/related HTML/texto + PNG transparente por CID único; PDF inicial dentro de multipart/mixed. Solo logo institucional PNG estático por CID; tracing incluye public/isotipo.png y las guías PDF. La plantilla compartida usa cabecera blanca, isotipo institucional negro con transparencia, título sobre fondo gris, metadatos en tabla y pie morado centrado; títulos del comprador genéricos, sin nombres de sello (mantenerlos en importes/contenido cuando aplican); usar emailShell en los avisos a Tesorería y el mismo logoCid que MIME, sin imágenes adjuntas huérfanas. MIME de archivos usa filename* UTF-8 y fallback seguro, sin renombrar documentos de venta. Botones breves alineados a la izquierda y código de pedido en asunto y tabla de metadatos.
-- Guía según tipo, src/resources/payment-guides/guia_pago_{universidad,instituto,mixta}.pdf, max 3 MiB/firma PDF. Pedidos conservan guía deduplicada por hash. Universidad/Mixto se aceptaron temporalmente idénticos por nombre; reemplazo de contenido lo decide responsable, no inventar guías/cuentas.
+- Comprobantes: hasta ocho PDF/JPG/PNG de 3 MiB por sello. Validar tipo, firma, tamaño y hash en el servidor.
+- El intento guarda un ID de Drive reservado y el reintento lo reutiliza. No revalidar la ruta a mitad de un lote ni interrumpir el otro sello.
+- El token propietario es independiente del login. No ampliar los permisos de los gestores. Login y Drive siguen en Google con cualquier proveedor de correo.
+- Los gestores son lectores nominales de la carpeta. Registrar la intención en `drive_reader_grants` antes de llamar a Google. Al revocar, retirar solo lectores directos gestionados; nunca propietarios, editores, heredados ni manuales.
+- El cron diario (`CRON_SECRET`) solo reconcilia permisos de Drive. No envía ni recupera correos.
+- La comprobación de Integraciones es manual y no envía mensajes, sube archivos ni cambia permisos.
+- Las guías de pago están en `src/resources/payment-guides` con sus nombres vigentes. Su contenido lo decide el responsable.
 
-## Envíos inmediatos y recursos
+## Correos
 
-- order_emails/order_notifications son auditoría y metadatos de hilo, persistentes junto a transiciones, no una cola de envío. Solo un acuse cuando ambos pagos mixtos tienen recibo en revisión/verificado; una aprobación cuando ambos VERIFICADO. Únicos emiten acuse/aprobación normal; rechazos inmediatos por sello. No duplicar por archivos adicionales del ciclo.
-- Guardar ENVIADO/API id antes de metadata; fallar cabeceras no reenvía aceptado. Subject, threadId, Message-ID/In-Reply-To/References reales verificados. No mover/reenviar mails históricos ni garantizar exactamente una entrega ante timeout ambiguo Gmail.
-- Cada acción recibe únicamente los IDs de los avisos que acaba de crear y los envía durante esa solicitud, después del commit, sin after ni escanear avisos anteriores. Creación idempotente/finalización repetida devuelve sin nuevo aviso ni reenvío. Estado NO_ENVIADO es registro sin entrega programada; CAS estado/attempts=0 permite un único intento Gmail, sin retryOnce para send. Lease serial de cinco minutos impide envíos concurrentes del mismo hilo; si está ocupado se registra fallo sin esperar/reprogramar. Gmail aceptado se conserva antes de metadata y no se vuelve a enviar aunque falle persistencia/cabeceras. Consultar metadata solo al enviar un nuevo evento para construir su hilo; nunca desde páginas o cron.
-- Cron protegido por CRON_SECRET (mínimo 32), diario 12:00 UTC, exclusivo de reconciliación de permisos privados Drive. No recupera, reactiva ni envía correos. getter getTrackedOrder y páginas de seguimiento/gestor tienen solo lectura, sin efectos de correo.
-- La base inicial incluye NO_ENVIADO como default de auditoría; no hay avisos antiguos ni recuperación de correo después del reinicio. Estados de auditoría NO_ENVIADO/ENVIANDO/ENVIADO/ERROR y OMITIDO para eventos descartados; PENDIENTE e índices de recuperación de correo retirados. No inventar éxito ni enviar mensajes de comprobación.
+- Los avisos se registran en la transacción y se envían después del commit, en la misma solicitud y una sola vez. No hay cola, reintento, reenvío ni recuperación. Un fallo queda en la auditoría y no revierte la operación.
+- Cada acción envía solo los avisos que acaba de crear. No reenviar un `ENVIADO`. Guardar la aceptación de Gmail antes de consultar los metadatos del hilo.
+- `MAIL_PROVIDER` es `gmail` por defecto, con hilos y logo CID. `endpoint` usa mensajes independientes y logo HTTPS. Sin cambio automático entre ellos.
+- Mixtos: un acuse cuando ambos sellos tienen comprobante y una aprobación cuando ambos están verificados. Los rechazos salen por sello.
+- El comprobante recibido avisa solo a los gestores y excluye al comprador. Las copias a gestores requieren acceso vigente y anterior al evento.
+- Tesorería: un aviso por pedido y sello al verificar, con datos fiscales, partidas e importes de ese sello y el voucher exacto, sin tokens ni enlaces. Distribución continúa aunque falle. Los gestores registran en Pagos el número de boleta o factura; corregirlo exige motivo.
+- El aviso al apoyo de recojo usa un hilo propio, sin comprador, Tesorería ni token.
+- Usar `emailShell` en todas las plantillas: 600 px, isotipo negro, tabla de metadatos y pie morado. Los ejemplos de Configuración → Correos son ficticios, marcados `[PRUEBA]` y con enlaces desactivados.
 
-- Sin polling periódico del navegador. Mutaciones, retorno a pestaña limitado a una/minuto y botón manual actualizan; pausa durante borradores/archivos. Cerrados mantienen actualización manual. Driver HTTP para lecturas paralelas, Pool WebSocket por petición para auth/tx con un PoolClient propio, cerrado al terminar. Drizzle recibe el cliente adquirido, no el pool, para garantizar su liberación incluso si BEGIN falla; escuchar errores del cliente activo además de pool.error. Conexión limitada a 10s, consulta a 25s y cierre a 3s; no repetir mutaciones ante fallo/timeout ambiguo. No reintentar callbacks de mutación.
-- Normalizar errores de driver antes de RSC: no propagar ErrorEvent ni causas con SQL/payload. Logs solo códigos/etapas seguros. Free Neon depende de CU-horas/tiempo activo; no cachear autorización para ahorrar recursos.
+## WordPress
 
-## Emisión documental y correo a Tesorería
+- CSP `frame-ancestors` con `WORDPRESS_ORIGINS` solo en compra y seguimiento. No relajar autenticación, CORS ni cookies para incrustar la administración.
+- El puente valida `origin` y `source`, usa `targetOrigin` exacto y nunca transmite tokens ni datos personales.
+- Los correos enlazan a `/pedido/#seguimiento/TOKEN`, con nanoid de 32. Seguimiento sin indexación, referrer ni caché.
+- Al cambiar el receptor o el protocolo, regenerar `wordpress-pedido.html` con `pnpm iframe:snippet` y recordar que hay que reemplazar el bloque en WordPress. No afirmar que se actualizó sin verificarlo.
 
-- Tesorería solo recibe correo. Configuración → Correos mantiene un buzón destinatario por sello, editable por el maestro, separado de los accesos OAuth. El remitente Gmail institucional recibe respuestas que Fondo Editorial atiende por correo.
-- Al verificar el pago, registrar un aviso y una emisión por pedido y sello en la misma transacción. Después del commit, enviar por Gmail el número de pedido, datos fiscales, partidas, importes del sello y el voucher exacto verificado (PDF/JPG/PNG, firma/tamaño/hash verificados). Sin otros destinatarios, tokens, enlaces o partidas del otro sello. Un solo intento, sin cola/cron/backfill. Pagos informa el estado y permite continuar con Distribución aunque el aviso falle. Fondo Editorial coordina manualmente revisión, correcciones y anulaciones por el mismo hilo.
-- Fondo Editorial registra en Pagos el número comunicado por Tesorería. Solo gestores operativos autorizados, con lock, versión y motivo al corregir. Cuando se completan los números requeridos, el aviso al comprador lleva una copia inmutable de los números y el seguimiento muestra los vigentes. En entregados se conserva la excepción para otro gestor operativo si el responsable perdió el acceso. Los archivos emitidos antes del cambio se conservan para consulta autorizada.
-- Pedidos sin costo solo desde /admin/pedidos/nuevo por un gestor operativo. Formulario interno en una página, con la misma validación comercial. S/ 0.00 incluidos envío y partidas, sin promoción/cupón, depósito, guía ni cuentas. Reserva stock y crea emisiones y avisos por sello dentro de la transacción. Entra asignado a Distribución y conserva numeración e idempotencia. Los avisos de Tesorería de pedidos gratuitos explicitan el importe cero y salen sin voucher.
-- Factura exige RUC, razón social y dirección fiscal. Modalidad shipping deriva dirección/ubigeo en servidor, custom exige dirección completa, y recojo solo admite custom. Los datos fiscales se capturan en Confirmación y se comprueban al crear. Comprador y quote permiten volver/actualizar precios durante la edición.
-- Corte operativo en README. Revocar accesos y sesiones del portal anterior, conciliar lectores directos gestionados de Drive antes de retirar su tabla y aplicar la actualización SQL incremental. Conservar referencias de permisos ambiguos. Sin reinicio global ni correos históricos.
+## Interfaz
 
-## Promociones y cupones
-
-- Promociones y cupones integrados tras aprobación del usuario. No sembrar campañas, códigos ni pedidos ficticios. Cambios mayores futuros en rama antes de validación/merge.
-- Campañas con vigencia starts_at inclusiva/ends_at exclusiva, hora Perú en interfaz; descuentos enteros 1–99% adicionales al precio comunitario/estándar, 0 excluye ese público. Todo catálogo o selección de títulos. Entre campañas superpuestas, mayor descuento por publicación; no sumar porcentajes. CRUD exclusivo gestores.
-- Recalcular céntimos y redondear una sola vez por unidad, nunca sobre envío. Guardar base_unit_price, discount_percent y snapshot de promoción por item, discount_total por pedido; precios históricos no cambian al editar campañas. No borrar campañas con compras asociadas: desactivar.
-- Promociones y cupones no se combinan en un pedido. Comparar alternativas completas y conservar mayor ahorro; en empate conservar promociones y no consumir cupón. Cupón con límite consume uso en creación transaccional/idempotente; liberar solo al cancelar/anular sin ningún pago VERIFICADO.
-- Quote de pantalla se revisa al entrar a confirmación y bajo pedido manual Actualizar precios. expectedQuote sirve solo para detectar cambios de precio/consentimiento; creación usa BD/clock transaccional y recalcula siempre. Excluir expectedQuote del hash de intento y omitir couponCode vacío para compatibilidad con intentos anteriores para que un reintento recupere pedidos ya creados sin duplicar stock. No reintentar callbacks de mutación.
-
-- Cupones: coupons con code único normalizado mayúsculas, porcentaje, público, fechas opcionales, max_uses NULL ilimitado y used_count. coupon_redemptions PK order_id conserva uso/liberación. Lock del cupón después de libros ordenados en creación y cancelación para evitar carreras/deadlocks; solo incrementar si alternativa cupón gana; liberación transaccional y una sola vez si no hay pagos verificados. FK/código inmutable tras cualquier uso histórico (incluso liberado); no editar contador desde UI.
-- Aplicar/actualizar precios no reserva cupón. Envío final relee vigencia/público/límite y compara quoteStamp; couponCode snapshot del beneficio aplicado solamente. Cambiar comprador/carrito/entrega/código limpia aplicación y consentimiento. Volver atrás requiere reaplicar. Descuentos positivos conservan al menos un céntimo por unidad de precio base positivo; no introducir pedidos gratuitos como consecuencia del redondeo.
-- Esquema de promociones/cupones incluido en la base inicial. Eliminación bloquea la fila, compara la versión serializada y elimina por ID dentro de la misma transacción; no comparar directamente timestamps PG con Dates JS que pierden microsegundos. No ejecutar pedidos/envíos de prueba.
-
-## Operación y cierre
-
-- Datos operativos: no volver a reiniciar BD sin petición expresa. El usuario retiró las utilidades de borrado del proyecto final. El seed incorpora maestro, cuentas y campus sin modificar pedidos/identidades/Drive/Gmail; no es un respaldo de información operativa.
-
-- Preparar el catálogo real, revisar campus/cuentas/guías y registrar gestores y buzones de Tesorería por interfaz. README documenta instalación, operación y diagnóstico; no crear planes/fases ni informes históricos para próximas sesiones.
-- Configuración pnpm raíz mantiene override puntual @esbuild-kit/core-utils>esbuild 0.25.12 para corregir GHSA-67mh-4wv8-2f99 en tooling transitivo. Revisar pnpm audit al cambiar dependencias; no aplicar actualizaciones masivas o overrides globales sin comprobar compatibilidad.
-- Auditoría estática/lint/build no equivalen a pruebas completas de OAuth, Gmail, Drive o WordPress. No ejecutar envíos, mutaciones ni datos ficticios solo para auditar. Validación real de interfaz requiere cuentas autorizadas y aprobación del flujo operativo.
-
-## Dashboard y copias a gestores
-
-- Dashboard y CC a gestores integrados tras validación del usuario. No requieren migraciones. No crear datos ficticios para comprobar indicadores; futuras ampliaciones mayores en rama y con validación antes de publicar.
-- Los correos nuevos del comprador incluyen CC desde authorized_emails.role=gestor, sin Bcc al responsable, deduplicando el destinatario principal. Consultar permisos vigentes por envío y exigir created_at <= fecha del evento: alta/reincorporación no recibe avisos anteriores por un evento antiguo. No reenviar ENVIADO ni generar backfill al gestionar accesos. El usuario retiró la recuperación de correos: solo envío inmediato del evento nuevo, sin aprobación humana de avisos.
-- Navegación principal: Pedidos → Reporte → Inventario → Promociones → Cupones → Configuración. Reporte organizado por pestañas Pedidos e importes / Atención / Inventario; tab en URL validada con Zod, conservando filtros entre pestañas y al actualizar. Inventario solo muestra filtro de sello, preservando los otros sin aplicarlos al stock.
-- /admin/reporte: filtros Zod por registro del pedido, período máximo 366 días en hora Perú, sello y email del responsable actual/conservado al cierre (incluye históricos). Primera asignación se calcula desde el primer ASIGNADO de actividad, no el último assigned_at; tiempos medianos en horas/días calendario con muestra explícita, sin datos = NULL.
-- Importes en céntimos: solicitado/verificado excluyen cancelados, entregado solo ENTREGADO. Verificado suma únicamente sellos VERIFICADO y respeta filtro de sello; mixto cuenta un pedido y puede aportar un pago parcial. No presentarlo como ingreso contable ni registro de devoluciones.
-- Pendientes actuales no dependen del período; sí de sello/gestor. Documentos pendientes incluye pedidos entregados y excluye cancelados. Sin asignar y documentos pendientes se muestran aparte para no sumarlos a estados mutuamente excluyentes. Stock actual de títulos ACTIVO excluye DEMO-%, independiente de fechas/gestor, bajo=1–5 unidades.
-- Agregados en una sentencia PostgreSQL con snapshot consistente, consultas HTTP de solo lectura tras autorización y límite de puntos; nunca enviar pedidos/PII/tokens al cliente de gráficas. shadcn/ui + Recharts 3, gráficas estáticas/accesibles y tabla alternativa. Actualización manual, sin polling; skeleton por layout. Mantener Inter/blanco/#6802C1.
-
-## Notificaciones Sileo
-
-- src/components/feedback/notify-action.ts centraliza notifyAction: una sola invocación por operación, loading/success/error mediante sileo.promise; respuestas success:false se convierten en rechazo para el toast y se devuelven intactas para errores inline. Nunca mostrar éxito por el simple hecho de resolver una Promise, ni añadir reintentos automáticos/botones que repitan mutaciones.
-- Títulos en estilo oración, sin punto final, descripciones claras de resultado o siguiente paso. El CSS específico del viewport desactiva text-transform:capitalize que Sileo aplica por defecto, conservando nombres propios. Errores técnicos usan mensajes seguros, no Error.message crudo del transporte.
-- warning para validación/cargas pendientes, info para información sin cambio de estado, action solo con navegación/consulta útil. FilePond mantiene su propio progreso sin un toast por archivo. Confirmar persistencia no equivale a confirmar entrega de Gmail.
-- Toaster ligero global, bottom-right por defecto, offset16, descripción expandida y tiempos suficientes de lectura. Posición no modificada a top-center sin elección del usuario. Mantener errores inline/foco, especialmente en iframe; un toast fijo dentro del iframe no garantiza visibilidad al hacer scroll en WordPress.
-
-## Navegación lateral de los módulos internos
-
-- Fondo Editorial usa WorkspaceShell con perfil mínimo desde el layout autorizado. Inter, blanco y sidebar lila suave; público /pedido y /seguimiento conservan su diseño. No volver a introducir Top Navigation en estos módulos.
-- Sidebar 248px / plegado 64px desde 1024px; debajo, drawer modal Base UI con foco/Escape/retorno al disparador. Preferencia local fec:sidebar:v1 mediante useSyncExternalStore, sin cookies ni consultas nuevas. No desmontar children al plegar/abrir navegación; preservar formularios y FilePond.
-- Nombre/foto proceden de Better Auth; AuthorizedActor.image nullable solo se añade a la identidad, sin migraciones ni nuevos scopes. El cliente recibe nombre, email, imagen y condición de consulta, sin identificadores de sesión o usuario. Foto HTTPS directa con no-referrer y fallback a iniciales; el correo sustituye nombres vacíos.
-- Cabecera sticky con breadcrumb y enlace a la guía. Diseño claro con Inter, divisores neutros, superficies planas, esquinas de 3–6 px y acento morado #6802C1. Operación agrupa Pedidos y Reporte. Catálogo agrupa Inventario, Promociones y Cupones. Configuración agrupa sus páginas. Varios grupos se pueden desplegar a la vez. El grupo de la ruta activa se abre al navegar y el panel móvil conserva los mismos enlaces. El panel contextual acompaña a la tarea en escritorio y pasa debajo en pantallas estrechas. Bandejas y catálogos conservan el ancho de trabajo. CSS del workspace aislado del flujo público.
-
-
-- La Guía de uso de Fondo Editorial mantiene etapas seleccionables con teclado, panel de acción/resultado/excepción y FAQ. Emisión documental independiente de logística.
-- Inventario: métricas en cards, con alta y edición en tabla. Detalle del pedido sin resumen duplicado. Notas e historial se abren en diálogos Base UI con Portal keepMounted para conservar borradores y coordinar refresh.
-- Tablas con cabeceras ordenables. Bandejas paginadas usan lista permitida de columnas SQL y desempate por ID. Tablas completas usan SortableTable y respetan la edición en curso.
-
-- Selectores compartidos en components/ui/select.tsx con Base UI, props value/defaultValue/onValueChange, lista accesible y campo de formulario automático. Las declaraciones option se convierten a items, no se renderiza un select nativo visible. Mantener name/id/label/required/disabled, valores vacíos y errores Zod. No fabricar ChangeEvent: los consumidores reciben el string directamente.
-- Fechas: Calendar + Popover al estilo shadcn (react-day-picker9/date-fns4), español, semana lunes y colores propios. DatePicker conserva YYYY-MM-DD; con hora conserva YYYY-MM-DDTHH:mm, interpretado por servidor en Perú. Horas/minutos con Select, no picker nativo. Campo hidden envía el valor; Zod servidor sigue siendo autoridad. DateField separado de order-wizard/fields para no llevar el calendario a compra pública. Clave por defaultValue refresca filtros no controlados cuando cambian props de ruta; no reiniciar controles con value en edición.
-- Número de pedido presentado con formatOrderNumber (mínimo3 dígitos + año), solo visual. BD, contadores, tokens y hashes no cambian; búsqueda acepta código original o con ceros. Fecha y público del comprador tienen columnas propias y whitelist de ordenación.
-- Cancelación pública: botón junto a actualizar, confirmación inline en un contenedor debajo del encabezado usando un portal local (no modal centrado en viewport de iframe). Mantener validación/permiso/cancelación idempotente existente y bloqueo de refresco durante edición/carga.
-- pnpm audit detectó GHSA-vfj7-8cjw-p6xm en braces3.0.3 de tooling dev (micromatch/ESLint/shadcn); registry no publica3.0.4 aunque auditoría la sugiera. No forzar versiones inexistentes ni ignorar el aviso. audit --prod sin avisos al cambiar selectores/calendarios; revisar parche al actualizar tooling.
-
-- Sidebar muestra Fondo Editorial. Login con isotipo local y botón Google. El correo OAuth debe estar autorizado.
-- Skeletons Boneyard: patrones locales en píxeles convertidos a porcentajes para x/w antes de initialBones; y/h siguen en píxeles. Incluir barras de encabezado y filas visibles en tablas; los bones con c=true son contenedores omitidos por el renderer, no placeholders de texto.
-
-- PurchaseDetail muestra partidas, moneda, envío y totales. El descuento ya incluido en el subtotal no se resta otra vez. DetailCardHeading unifica iconos y jerarquía de títulos.
-- Login centrado con isotipo y título Iniciar sesión. El icono del aviso de acceso queda centrado junto al texto.
-
-- Gestores: nombre visible Reporte (ruta /admin/reporte). Pedidos/Resumen/Inventario usan workspace-compact-filters sin card, también en skeletons. Facturación junto a los datos del comprador cuando hay ancho y debajo en pantallas estrechas; Responsable agrupa asignación/anulación en fila responsive y botón pequeño de seguimiento arriba a la derecha; no mostrar Siguiente paso.
-
-- Reportes usan un DateRangePicker de período (un trigger, valores from/to) y filtros compactos. Promociones y cupones usan el mismo rango con horas de Perú; cupones admiten límites independientes o sin fechas. Aplicar el rango confirma borrador; Cancelar conserva el valor previo. Rangos de reporte máximo 366 días, vigencia de descuentos termina exclusivamente en la hora de fin; validación Zod del servidor permanece.
-
-- withDatabase reintenta una sola vez exclusivamente checkout fallido antes de invocar work, con Pool nuevo y cierre acotado. Etapa db.connect separada de db.transaction; nunca repetir callbacks de transacción, renovación de sesión, OAuth ni llamadas a Google. Reconocer DB_WEBSOCKET_ERROR/DB_QUERY_TIMEOUT normalizados como transitorios sin restaurar causas crudas. Estos errores describen el transporte, no prueban por sí solos una caída de Neon ni un bucle.
-
-## Instalación, documentación y seguridad para TI
-
-- README concentra instalación, operación, respaldo y lanzamiento. Las guías de trabajo permanecen en la aplicación. Los diagramas de arquitectura y flujos se consultan en Configuración, solo con la cuenta maestra. No recrear material de sustentación, planes ni informes históricos.
-- pnpm db:setup requiere un rol de instalación con CREATE; DATABASE_SETUP_URL opcional solo en terminal administrativa, no runtime Vercel. DATABASE_URL debe usar rol restringido por TI. Compara estructura con referencia en esquema interno revertido; rechaza incompatibilidad antes de seed, conserva filas/contadores. No hay marcador ni modificación de metadatos Drizzle previos. No ejecutar setup contra una BD operativa para probar el código.
-- pnpm db:seed valida configuración Zod e inserta faltantes en transacción con lock. Índices normalizados evitan duplicados; existentes conservan IDs/estados/mapas/datos. Si se renombra una identidad, puede reinsertarse la original: revisar fuente antes de repetir. Cambios UI no actualizan seed automáticamente. No crear usuarios OAuth ni tocar Google.
-- Seed: maestro distribucionfe@continental.edu.pe; cuatro cuentas vigentes y titulares legales confirmados; ocho campus con direcciones, ubicaciones internas y coordenadas redondeadas a 7 decimales. Real corresponde a Huancayo - Instituto; San Carlos a Huancayo - Universidad. No inventar más datos ni usar el CCI incompleto de la conversación inicial.
-- La revisión estática cubrió cuotas compartidas y el registro durable de permisos Drive. Las validaciones externas de firewall, permisos y respuesta perdida requieren evidencia específica.
-- Cifrado de campo y enmascaramiento general no implementados; campos operativos legibles para personal/rol SQL autorizado. Cifrado del proveedor, IAM/MFA, WAF, región, retención y respaldos requieren evidencia de consola. Documentación no contiene secretos/PII de compradores. Decisión operativa: retención de negocio indefinida, sin purga; respaldo manual semanal, RPO objetivo 7 días/RTO objetivo 4 horas, recuperación medida pendiente. Procedimiento de respaldo y recuperación en README.
-
-- Admisión: order_admission_policy singleton, cinco límites iniciales 3/correo/15m, 10/correo/día Perú, 20/IP/15m, 200 global/día, 3 impagos/correo. Configuración → Seguridad solo maestro edita con sesión/auth transaccional y versión; order_admission_changes conserva actor/antes/después. Seed inserta faltante, nunca sobrescribe. Cuotas y stock rollback juntos; UUID/hash ya creado retorna antes sin nueva cuota. Sin nueva tarea/cola/SaaS; claves HMAC con BETTER_AUTH_SECRET, IP solo de Vercel; no registrar IP cruda. No afirmar protección completa contra DDoS/costes.
-- drive_reader_grants.permission_id nullable representa intención comprometida antes de Google. Nunca adoptar permisos manuales preexistentes sin intención. Recuperar respuesta perdida por email/carpeta incluso tras revocación; preservar intento null no resuelto. Releer permiso vigente y retirar solo user/reader/directo del email gestionado. No retirar owners/writers/heredados ni permisos manuales; coordinar modificaciones manuales del mismo principal. Datos anteriores sin procedencia distinguible requieren revisión del propietario.
-
-- La cuenta maestra puede consultar pedidos y gestionar configuración, accesos e inventario. canAttendOrders y assertOrderOperator reservan la atención de pedidos y documentos de venta a los gestores operativos.
-- management_audit append-only en aplicación: cambios de accesos/buzones, cuentas/campus, inventario, promociones/cupones y metadatos de correcciones. Misma transacción; no capturar objetos auth/Google/SQL ni secretos; snapshots explícitos solo de negocio. Consulta de últimos30 exclusiva maestro en Seguridad; historial entero persistente sin backfill. TI debe restringir SQL a SELECT/INSERT en auditorías y no dar propiedad al runtime; no afirmar WORM ni inmutabilidad frente a dueñoBD.
-
-- Configuración transversal en src/shared/config; no crear src/config vacío. No conservar herramientas ni artefactos externos de presentaciones o diagramas. Los PDF de src/resources/payment-guides sí son recursos del flujo de pagos.
-
-
-## Recojo con apoyo, horarios y descuentos por título
-
-- `pickup_contacts` es un listado general de nombres/correos/estado, sin campus ni acceso OAuth/Drive. CRUD de configuración solo gestores, con validación, versión y management_audit; referencias históricas impiden eliminar y permiten desactivar.
-- Al pasar recojo de EN_PREPARACION a DESPACHADO, el gestor asignado debe seleccionar apoyo activo; se comprueba dentro de la transacción. Guardar nombre/correo y horario como snapshots. No aceptar al comprador como destinatario del aviso al apoyo. Delivery no exige apoyo.
-- El mismo commit crea `pickup_notifications`: auditoría de un solo aviso inmediato al apoyo, hilo nuevo por pedido, CC de gestores FE vigentes a fecha del evento, nunca comprador/Tesorería, sin token privado ni acceso al detalle. CAS attempts=0 limita a un intento; no cola/cron/reenvío. El comprador recibe el nombre del apoyo y horario solo en su hilo habitual. No garantiza entrega si Gmail falla; reflejar warning sin revertir despacho.
-- Campus tienen pickup_hours editable (texto hasta300), seed Miraflores martes/jueves/viernes 9–17 y otros campus confirmados lunes–viernes 9–19. Pedidos nuevos fijan horario; legacy toma campus vigente hasta fijar snapshot. Compra/seguimiento/correo de recojo indican DNI, correo de orden y comprobante para vigilancia.
-- Cupones scope=all/selected con book_ids (UUIDs validados contra catálogo), solo un couponCode por pedido. Inaplicables a un título mantienen precio base cuando gana alternativa cupón. Promociones y cupón siguen excluyéndose a nivel pedido; mayor ahorro y empate a promociones. Cada línea conserva su descuento/precio/subtotal y cada cuenta suma sus propias líneas. Solo envío sigue regla especial de Universidad en mixtos.
-- Correo compartido con ancho máximo de 600 px, encabezado blanco, isotipo PNG negro por CID, tabla de metadatos y pie morado. Mantener IDs y cabeceras de hilos existentes.
-- La BD configurada ya incorpora `src/db/updates/20261020-pickup-support.sql`, aplicada por autorización expresa del usuario antes del lanzamiento; no repetirla. Se verificaron siete columnas, constraints, ocho horarios y conservación de pedidos/stock/identidades/documentos. Esta autorización puntual no permite reinicios ni elimina la exigencia de respaldo para cambios futuros. En otra instalación anterior, aplicar el SQL una sola vez antes de desplegar; SQL inicial/seed incluyen las mismas estructuras para instalaciones vacías. No ejecutar db:setup para actualizar ni borrar pedidos. El SQL prepara horarios de los ocho campus conocidos sin sobrescribir uno ya configurado.
-
-
-## Tarifas, cuentas e integraciones
-
-- delivery_rates administra las dos zonas derivadas del ubigeo; CRUD de gestores con Zod, versión, autorización dentro de tx y management_audit. Zona ausente/inactiva bloquea nuevas compras delivery, nunca se interpreta como envío gratuito. Recojo mantiene S/0. Creación relee tarifas con share lock y fija el costo en el pedido; expectedQuote obliga a revisar cambios. No usar constantes en el cálculo; solo seed inicial15/25. Los pedidos históricos conservan sus costos.
-- La BD configurada ya recibió src/db/updates/20261021-delivery-rates.sql con autorización previa del usuario para esta etapa anterior al lanzamiento; no repetirlo. Las cuatro cuentas vigentes se sincronizaron con los datos bancarios confirmados, con auditoría y sin modificar snapshots de pedidos. En otras instalaciones anteriores, aplicar ese SQL una sola vez antes de desplegar. Cambia orders_delivery_fields para admitir importes dinámicos, manteniendo validación de destinatario/zona/recojo y montos/totales. SQL inicial/seed incluyen tarifas para instalaciones vacías; no resolver diferencias borrando datos ni reinstalando.
-- Cuentas confirmadas en seed-data.ts con guiones según instrucciones vigentes. CCI canónico de20 dígitos en BD; formatCci presenta3-3-12-2 en configuración y snapshots, sin modificar los dígitos históricos. No ejecutar seed esperando que sobrescriba cuentas existentes. La cuenta BBVA Instituto conserva el prefijo0011; CCI BCP Universidad confirmado002-355-001144183061-66.
-- Conteo de ejemplares: en subconsulta correlacionada de listado usar identificadores explícitos orders.id con sql.identifier; Drizzle puede quitar el calificador a un Column dentro de select de una tabla y resolver id contra order_items. No cambiar cantidades almacenadas para arreglar la presentación.
-- Integraciones concentra diagnóstico de la aplicación, Google y WordPress. Pagos conserva cuentas y guías. Entregas agrupa tarifas, campus y contactos de recojo en paneles seleccionables. Correos centraliza buzones, proveedor y la única prueba de plantillas. Los grupos del menú lateral se abren y cierran de forma independiente. Las vistas de configuración y atención usan el ancho disponible y respetan la preferencia de movimiento reducido. Presente no acredita conexión ni envío. Botón manual autenticado comprueba token, carpeta Drive, perfil Gmail y scopes, con tiempos límite, sin enviar mensajes/cargar archivos/cambiar ACL. Nunca desde render ni cron; no devolver token, correo del perfil ni respuestas crudas.
-
-- Convención de componentes: orders (purchase/tracking/management), catalog, settings, access y reporting por área; ui para controles genéricos, workspace para la estructura compartida, feedback para toasts y avisos. No recrear carpetas admin/dashboard/order-wizard paralelas. Contenido de guías en components/guides y scroll de compra en components/orders/purchase; no llevar lógica visual a shared/utils. Los PDF nuevos de pago se reemplazan en src/resources/payment-guides con sus nombres vigentes, firma PDF y máximo 3 MiB.
-
-
-## Preparación del proveedor de correos y ejemplos
-
-- Gmail permanece activo por defecto (`MAIL_PROVIDER=gmail` o variable ausente). `MAIL_PROVIDER=endpoint` queda listo para activarse cuando TI registre el remitente; sin fallback automático. Gmail conserva hilos y CID. Endpoint envía mensajes independientes con asuntos por evento, sin hilos/metadatos Gmail, y logo HTTPS desde APP_URL. Drive y login siguen en Google.
-- Comprobantes recibidos: aviso interno solo a gestores vigentes, excluyendo siempre al comprador aunque también sea gestor. Conservar agrupación mixta por ciclo. No correo al comprador por carga; sí acuse en seguimiento. Restantes copias se conservan.
-- Autorización explícita del usuario: Configuración → Correos contiene ejemplos ficticios solo para preview/envío manual, reutilizando plantillas operativas; nunca sembrar pedidos/catálogo/cuentas ni leer Drive para ejemplos. Solo maestro, destinatario explícito único, sin copias automáticas, marca PRUEBA, enlaces desactivados y adjuntos PDF ficticios sin valor. Galería ordenada por flujo e incluye la solicitud de emisión a Tesorería con el renderizador real, sello, boleta/factura y voucher de ejemplo. No enviar pruebas desde agente ni lotes automáticos.
-- Auditoría añade provider/provider_message_id nullable; conservar columnas Gmail e historial. Actualización incremental `src/db/updates/20261110-mail-endpoint.sql` aplicada por autorización del usuario, con respaldo privado fuera del repositorio y ocho columnas verificadas. Otras instalaciones existentes requieren respaldo y aplicación explícita antes de desplegar incluso en Gmail; build y setup no migran datos existentes. Prueba exitosa del endpoint declarada por el responsable; remitente definitivo pendiente de habilitación.
+- Inter, tema claro fijo, blanco y `#6802C1`; Instituto usa `#e4000b`. Superficies planas y esquinas de 3 a 6 px. Respetar la preferencia de movimiento reducido.
+- El flujo público es Publicaciones → Comprador → Entrega → Confirmación, sin portada ni logos. En el iframe, las confirmaciones van en línea, no en un modal centrado, y los errores se muestran junto al campo.
+- Administración usa `WorkspaceShell` con navegación lateral. Plegarla no debe desmontar formularios ni cargas. Mantener el CSS del workspace aislado del flujo público.
+- El detalle del pedido usa los pasos Atención, Pagos, Distribución y Entrega; abre el operativo y permite consultar los demás. Notas e historial van en diálogos que conservan borradores.
+- Reutilizar `ui/select`, `DatePicker` y `DateRangePicker`, sin controles nativos. Las fechas se interpretan en el servidor con hora de Perú. No cargar el calendario en la compra pública.
+- Tablas con columnas ordenables desde una lista permitida y desempate por ID.
+- Notificar con `notifyAction`: un aviso por operación, sin éxito cuando `success` es `false` y sin reintentos. Títulos en estilo oración, sin punto final.
+- Sin sondeo periódico. Actualizar tras una mutación, al volver a la pestaña (máximo una vez por minuto) o a mano, y pausar durante borradores y cargas.
+- `PurchaseDetail` ya incluye el descuento en el subtotal; no restarlo otra vez.
+- Skeletons Boneyard: `x` y `w` en porcentaje; `y` y `h` en píxeles.
+- Logos locales: `public/isotipo.svg` en la interfaz y `public/isotipo.png` en los correos.
